@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGL UML — Assistant IA (Démo C1)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">UML</div>
+      <div>
+        <h1>AGL UML piloté par l’IA</h1>
+        <p class="subtitle">UC1–UC8 · UC10 · UC14 — Classes, Cas d’utilisation, Séquence, Activités, États</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="provider-pill" title="Fournisseur d'IA utilisé">
+        <span>IA</span>
+        <select id="providerSelect">
+          <option value="gemini">Gemini</option>
+          <option value="mock">Mock (hors ligne)</option>
+        </select>
+      </label>
+
+      <div id="validationBadge" class="badge badge-neutral">Aucun diagramme</div>
+
+      <button id="btnAutoLayout" class="btn btn-ghost" title="Réorganiser les éléments">Auto-layout</button>
+      <button id="btnExplain" class="btn btn-ghost" title="Expliquer le diagramme (UC6)">Expliquer</button>
+      <button id="btnEvaluate" class="btn btn-ghost" title="Évaluer le diagramme (UC7)">Évaluer</button>
+      <button id="btnExportJava" class="btn btn-ghost" title="Générer le code Java (UC14)">Java</button>
+      <button id="btnExportPuml" class="btn btn-ghost">PlantUML</button>
+      <button id="btnExportSvg" class="btn btn-ghost">SVG</button>
+      <button id="btnExportJson" class="btn btn-ghost">JSON</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- PANNEAU GAUCHE : Saisie (UC1), Incohérences (UC2), Dialogue IA (UC4) -->
+    <aside class="panel panel-left">
+      <section class="card">
+        <div class="card-head">
+          <h2>1. Décrire le besoin</h2>
+          <span class="chip">UC1 · UC2</span>
+        </div>
+
+        <div id="presetsContainer" class="presets"></div>
+
+        <textarea
+          id="inputText"
+          rows="7"
+          placeholder="Décris ton système en français (ex. Une bibliothèque gère des livres, des exemplaires et des emprunts effectués par des étudiants...)"
+        ></textarea>
+
+        <div class="diagram-type-row">
+          <label for="diagramTypeSelect">Type de diagramme UML</label>
+          <select id="diagramTypeSelect">
+            <option value="class">Diagramme de classes</option>
+            <option value="use_case">Diagramme de cas d’utilisation</option>
+            <option value="sequence">Diagramme de séquence</option>
+            <option value="activity">Diagramme d’activités</option>
+            <option value="state">Diagramme d’états-transitions</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnAnalyze" class="btn btn-secondary">Analyser (UC2)</button>
+          <button id="btnGenerate" class="btn btn-primary">Générer le diagramme</button>
+        </div>
+        <div id="statusBar" class="status-bar hidden"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>2. Incohérences détectées</h2>
+          <span id="inconsistencyCount" class="chip">0</span>
+        </div>
+        <div id="inconsistencyList" class="inconsistency-list">
+          <p class="empty-hint">Clique sur « Analyser » pour repérer les oublis, contradictions ou ambiguïtés avant de générer.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>3. Corriger avec l’IA</h2>
+          <span class="chip">UC4</span>
+        </div>
+        <div id="chatHistory" class="chat-history">
+          <p class="empty-hint">Exemple : « Ajoute une classe Paiement liée à Reservation »</p>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" placeholder="Demande une modification en français..." />
+          <button id="btnChatSend" class="btn btn-primary">Envoyer</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTRE : Canvas SVG interactif et éditable à la souris (UC5) -->
+    <section class="canvas-area">
+      <div class="canvas-toolbar">
+        <div class="toolbar-group">
+          <strong id="diagramTitle">Diagramme de classes</strong>
+          <span id="versionLabel" class="chip">v1</span>
+        </div>
+        <div class="toolbar-group">
+          <button id="btnAddClass" class="btn btn-secondary btn-sm">+ Classe</button>
+          <button id="btnAddRelation" class="btn btn-secondary btn-sm">+ Relation</button>
+          <button id="btnToggleHistory" class="btn btn-ghost btn-sm">Historique (UC8)</button>
+        </div>
+      </div>
+
+      <div id="canvasWrapper" class="canvas-wrapper">
+        <svg id="umlCanvas" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Triangle creux (héritage / réalisation) -->
+            <marker id="arrow-triangle" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+              <path d="M 1 1 L 13 7 L 1 13 z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+            </marker>
+            <!-- Losange plein (composition) -->
+            <marker id="diamond-filled" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="14" markerHeight="10" orient="auto-start-reverse">
+              <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="#1e293b" stroke="#1e293b" stroke-width="1.2" />
+            </marker>
+            <!-- Losange creux (agrégation) -->
+            <marker id="diamond-empty" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="14" markerHeight="10" orient="auto-start-reverse">
+              <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" />
+            </marker>
+            <!-- Flèche ouverte (dépendance) -->
+            <marker id="arrow-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+              <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#475569" stroke-width="1.5" />
+            </marker>
+          </defs>
+          <g id="layerRelations"></g>
+          <g id="layerElements"></g>
+        </svg>
+        <p class="canvas-tip">Astuce : déplace les classes à la souris · clique une classe ou une relation pour la modifier.</p>
+      </div>
+    </section>
+
+    <!-- PANNEAU DROIT : Inspecteur d'édition (UC5), Validation (UC3), Historique (UC8) -->
+    <aside class="panel panel-right">
+      <section class="card" id="inspectorCard">
+        <div class="card-head">
+          <h2>Inspecteur</h2>
+          <span class="chip">UC5</span>
+        </div>
+        <div id="inspectorBody">
+          <p class="empty-hint">Clique sur une classe ou une relation sur le diagramme pour l’éditer ou la supprimer.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Validation UML</h2>
+          <span class="chip">UC3</span>
+        </div>
+        <div id="validationDetails">
+          <p class="empty-hint">Aucune erreur détectée.</p>
+        </div>
+      </section>
+
+      <section class="card hidden" id="historyCard">
+        <div class="card-head">
+          <h2>Historique des versions</h2>
+          <span class="chip">UC8</span>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Modale ajout de relation -->
+  <div id="relationModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Ajouter une relation</h3>
+      <label>Source <select id="relSource"></select></label>
+      <label>Type
+        <select id="relKind">
+          <option value="association">Association (--)</option>
+          <option value="aggregation">Agrégation (o--)</option>
+          <option value="composition">Composition (*--)</option>
+          <option value="inheritance">Héritage (--|&gt;)</option>
+          <option value="realization">Réalisation (..|&gt;)</option>
+          <option value="dependency">Dépendance (..&gt;)</option>
+        </select>
+      </label>
+      <label>Cible <select id="relTarget"></select></label>
+      <div class="grid-2">
+        <label>Mult. source <input id="relSrcMult" type="text" placeholder="ex. 1" /></label>
+        <label>Mult. cible <input id="relTgtMult" type="text" placeholder="ex. 0..*" /></label>
+      </div>
+      <label>Libellé <input id="relLabel" type="text" placeholder="ex. possède" /></label>
+      <div class="btn-row">
+        <button id="btnRelCancel" class="btn btn-ghost">Annuler</button>
+        <button id="btnRelConfirm" class="btn btn-primary">Ajouter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale générique résultat (PlantUML, Java, Explication UC6, Évaluation UC7) -->
+  <div id="pumlModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="card-head">
+        <h3 id="modalTitle">Code PlantUML (UC10)</h3>
+        <button id="btnPumlClose" class="btn btn-ghost btn-sm">Fermer</button>
+      </div>
+      <pre id="pumlCode" class="code-block"></pre>
+      <div class="btn-row">
+        <button id="btnPumlCopy" class="btn btn-secondary">Copier</button>
+        <button id="btnPumlDownload" class="btn btn-primary">Télécharger</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

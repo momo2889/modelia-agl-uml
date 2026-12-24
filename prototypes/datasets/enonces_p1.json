@@ -1,0 +1,42 @@
+[
+  {
+    "id": "P1-01",
+    "domaine": "Bibliothèque",
+    "enonce": "Une bibliothèque gère des livres identifiés par un ISBN, un titre et un auteur. Chaque livre existe en un ou plusieurs exemplaires identifiés par un code-barres et ayant un état (disponible, emprunté, endommagé). Les utilisateurs (étudiants ou enseignants) peuvent emprunter des exemplaires. Un emprunt associe un utilisateur et un exemplaire, avec une date d'emprunt, une date de retour prévue et une date de retour effective. Un étudiant peut emprunter au maximum 5 exemplaires en même temps et un enseignant au maximum 10.",
+    "classes_attendues": ["Livre", "Exemplaire", "Utilisateur", "Etudiant", "Enseignant", "Emprunt", "EtatExemplaire"],
+    "relations_attendues": [
+      "Etudiant hérite de Utilisateur",
+      "Enseignant hérite de Utilisateur",
+      "Livre composition Exemplaire (1..*)",
+      "Utilisateur association Emprunt (0..*)",
+      "Exemplaire association Emprunt (0..*)"
+    ]
+  },
+  {
+    "id": "P1-02",
+    "domaine": "Réservation de billets",
+    "enonce": "Une plateforme de transport permet à des clients inscrits de réserver des billets pour des trajets. Un trajet relie une ville de départ et une ville d'arrivée à une date et une heure données, avec un véhicule ayant un nombre de places. Une réservation concerne un client et un ou plusieurs billets nominatifs (passager, numéro de siège, tarif). Chaque réservation est réglée par un paiement unique (montant, date, mode de paiement : carte, mobile money ou espèces). Un billet peut être annulé avant le départ.",
+    "classes_attendues": ["Client", "Reservation", "Billet", "Trajet", "Vehicule", "Paiement", "ModePaiement"],
+    "relations_attendues": [
+      "Client association Reservation (0..*)",
+      "Reservation composition Billet (1..*)",
+      "Reservation association Paiement (1)",
+      "Billet association Trajet (1)",
+      "Trajet association Vehicule (1)"
+    ]
+  },
+  {
+    "id": "P1-03",
+    "domaine": "Inscription d'étudiants",
+    "enonce": "À l'université, un étudiant (matricule, nom, prénom, email) s'inscrit administrativement pour une année académique dans une filière. Une filière appartient à un département et comprend plusieurs modules (code, intitulé, crédits). Chaque module est assuré par un enseignant et donne lieu à des évaluations (type, coefficient, date). Pour chaque module auquel il est inscrit, un étudiant obtient une note finale.",
+    "classes_attendues": ["Etudiant", "Inscription", "AnneeAcademique", "Filiere", "Departement", "Module", "Enseignant", "Evaluation", "Note"],
+    "relations_attendues": [
+      "Etudiant association Inscription (1..*)",
+      "Inscription association Filiere (1)",
+      "Departement agrégation/composition Filiere (1..*)",
+      "Filiere agrégation Module (1..*)",
+      "Enseignant association Module (0..*)",
+      "Module composition Evaluation (0..*)"
+    ]
+  }
+]

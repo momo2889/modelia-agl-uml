@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modelia — Créez vos diagrammes UML simplement avec l’IA</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Notifications discrètes -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       VUE 1 : AUTHENTIFICATION (Connexion / Inscription)
+       ===================================================================== -->
+  <section id="viewAuth" class="auth-screen">
+    <div class="auth-hero">
+      <div class="brand-lockup light">
+        <span class="brand-mark">M</span>
+        <div>
+          <strong>Modelia</strong>
+          <span>Atelier UML intelligent</span>
+        </div>
+      </div>
+
+      <h1>Décrivez votre projet en français.<br />L’IA dessine le diagramme pour vous.</h1>
+      <p class="hero-lead">
+        Aucune syntaxe compliquée à apprendre. Expliquez simplement votre besoin : nous vérifions la cohérence de votre texte, créons un schéma clair et vous laissons l’ajuster en discutant.
+      </p>
+
+      <div class="hero-steps">
+        <div class="hero-step">
+          <span class="step-num">1</span>
+          <div>
+            <strong>Expliquez votre idée</strong>
+            <p>Écrivez naturellement ou partez d’un exemple guidé.</p>
+          </div>
+        </div>
+        <div class="hero-step">
+          <span class="step-num">2</span>
+          <div>
+            <strong>L’IA vérifie et modélise</strong>
+            <p>Les oublis et contradictions sont signalés avant la génération.</p>
+          </div>
+        </div>
+        <div class="hero-step">
+          <span class="step-num">3</span>
+          <div>
+            <strong>Partagez et exportez</strong>
+            <p>Travaillez en équipe en lecture seule ou en modification.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="segmented" role="tablist">
+          <button id="tabLogin" class="seg-btn active" type="button">Connexion</button>
+          <button id="tabRegister" class="seg-btn" type="button">Créer un compte</button>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <h2>Content de vous revoir</h2>
+          <p class="form-sub">Connectez-vous pour retrouver vos projets et partages.</p>
+          <label>Adresse email
+            <input id="loginEmail" type="email" required placeholder="prenom.nom@esp.sn" autocomplete="email" />
+          </label>
+          <label>Mot de passe
+            <input id="loginPassword" type="password" required placeholder="••••••••" autocomplete="current-password" />
+          </label>
+          <button class="btn btn-primary btn-lg" type="submit">Se connecter</button>
+          <p class="demo-hint">
+            Compte administrateur de démo : <code>admin@agl-uml.local</code> / <code>Admin@2026!</code>
+          </p>
+        </form>
+
+        <form id="registerForm" class="auth-form hidden">
+          <h2>Commencer gratuitement</h2>
+          <p class="form-sub">Créez votre espace personnel en quelques secondes.</p>
+          <div class="grid-2">
+            <label>Prénom
+              <input id="regFirstName" type="text" required placeholder="Fatou" />
+            </label>
+            <label>Nom
+              <input id="regLastName" type="text" required placeholder="Ndiaye" />
+            </label>
+          </div>
+          <label>Adresse email
+            <input id="regEmail" type="email" required placeholder="prenom.nom@esp.sn" autocomplete="email" />
+          </label>
+          <label>Mot de passe (8 caractères minimum)
+            <input id="regPassword" type="password" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
+          </label>
+          <button class="btn btn-primary btn-lg" type="submit">Créer mon compte</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       VUE 2 : TABLEAU DE BORD (Mes projets & Partagés avec moi)
+       ===================================================================== -->
+  <section id="viewDashboard" class="app-shell hidden">
+    <header class="app-topbar">
+      <div class="brand-lockup">
+        <span class="brand-mark">M</span>
+        <div>
+          <strong>Modelia</strong>
+          <span>Mes espaces UML</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="dashUserBadge" class="user-pill"></span>
+        <button id="btnLogoutDash" class="btn btn-ghost btn-sm" type="button">Déconnexion</button>
+      </div>
+    </header>
+
+    <main class="dash-main">
+      <div class="dash-hero">
+        <div>
+          <h1 id="dashGreeting">Bonjour</h1>
+          <p>Créez un nouveau schéma à partir d’une idée, ou reprenez un projet en cours.</p>
+        </div>
+        <div class="dash-actions">
+          <button id="btnNewProject" class="btn btn-secondary" type="button">+ Nouveau projet</button>
+          <button id="btnQuickCreate" class="btn btn-primary" type="button">✨ Nouveau diagramme</button>
+        </div>
+      </div>
+
+      <section class="dash-section">
+        <div class="section-head">
+          <h2>Mes projets</h2>
+          <span id="projectsCount" class="count-pill">0</span>
+        </div>
+        <div id="projectsGrid" class="cards-grid"></div>
+      </section>
+
+      <section id="selectedProjectSection" class="dash-section hidden">
+        <div class="section-head">
+          <div class="section-title-row">
+            <h2 id="selectedProjectTitle">Diagrammes du projet</h2>
+            <button id="btnDeleteProject" class="btn btn-danger-ghost btn-sm" type="button">Supprimer ce projet</button>
+          </div>
+          <button id="btnNewDiagramInProject" class="btn btn-primary btn-sm" type="button">+ Créer un diagramme ici</button>
+        </div>
+        <div id="projectDiagramsGrid" class="cards-grid"></div>
+      </section>
+
+      <section class="dash-section">
+        <div class="section-head">
+          <h2>Partagés avec moi</h2>
+          <span id="sharedCount" class="count-pill">0</span>
+        </div>
+        <div id="sharedGrid" class="cards-grid"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- =====================================================================
+       VUE 3 : STUDIO DE MODÉLISATION GUIDÉ
+       ===================================================================== -->
+  <section id="viewStudio" class="studio-shell hidden">
+    <header class="studio-topbar">
+      <div class="studio-left-nav">
+        <button id="btnBackToDash" class="btn btn-ghost btn-sm" type="button">← Projets</button>
+        <div class="studio-doc-info">
+          <strong id="studioDocTitle">Nouveau diagramme</strong>
+          <div class="studio-meta">
+            <span id="studioTypeBadge" class="meta-pill">Classes</span>
+            <span id="studioVersionPill" class="meta-pill subtle">Brouillon</span>
+            <span id="studioPermPill" class="meta-pill perm-owner">Propriétaire</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-right-nav">
+        <div id="studioValidPill" class="status-pill neutral">Prêt</div>
+
+        <label class="ai-select-pill" title="Moteur d’IA utilisé">
+          <span>IA</span>
+          <select id="studioProviderSelect">
+            <option value="gemini">Gemini</option>
+            <option value="mock">Démo hors ligne</option>
+          </select>
+        </label>
+
+        <button id="btnStudioExplain" class="btn btn-ghost btn-sm" type="button">Comprendre</button>
+        <button id="btnStudioEvaluate" class="btn btn-ghost btn-sm" type="button">Évaluer</button>
+        <button id="btnStudioHistory" class="btn btn-ghost btn-sm" type="button">Versions</button>
+        <button id="btnStudioShare" class="btn btn-secondary btn-sm" type="button">Partager</button>
+
+        <div class="dropdown">
+          <button id="btnExportMenu" class="btn btn-primary btn-sm" type="button">Exporter ▾</button>
+          <div id="exportDropdown" class="dropdown-menu hidden">
+            <button data-export="svg" type="button">Image vectorielle (.svg)</button>
+            <button data-export="plantuml" type="button">Code PlantUML (.puml)</button>
+            <button data-export="java" type="button">Code Java (.java) — optionnel</button>
+            <button data-export="json" type="button">Données brutes (.json)</button>
+            <div class="dropdown-divider"></div>
+            <button id="btnToggleManual" type="button">Édition manuelle (optionnel)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="readOnlyBanner" class="readonly-banner hidden">
+      <span>Ce diagramme est partagé avec vous en <strong>lecture seule</strong>. Vous pouvez l’explorer, demander une explication et l’exporter, mais pas le modifier.</span>
+    </div>
+
+    <div class="studio-body">
+      <!-- Assistant gauche : simple, aéré, guidé -->
+      <aside id="studioSidebar" class="studio-sidebar">
+        <div class="guide-step">
+          <div class="guide-label"><span class="step-dot">1</span> Expliquez votre idée</div>
+          <div id="examplesRow" class="examples-chips"></div>
+          <textarea
+            id="studioInputText"
+            rows="6"
+            placeholder="Exemple : Une bibliothèque prête des livres à des étudiants. Chaque livre a plusieurs exemplaires numérotés et on suit les dates d’emprunt..."
+          ></textarea>
+          <button id="btnCheckText" class="btn btn-ghost btn-sm btn-block" type="button">
+            Vérifier la cohérence du texte
+          </button>
+        </div>
+
+        <div id="analysisBox" class="analysis-box hidden">
+          <div class="analysis-head">
+            <strong id="analysisSummary">Analyse terminée</strong>
+            <button id="btnCloseAnalysis" class="icon-btn" type="button" title="Fermer">×</button>
+          </div>
+          <div id="analysisItems" class="analysis-items"></div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-label"><span class="step-dot">2</span> Choisissez le type de vue</div>
+          <div id="typeCards" class="type-cards">
+            <button class="type-card type-card-auto active" data-type="auto" type="button">
+              <strong>✨ Auto (l’IA choisit)</strong>
+              <span>Idéal si vous débutez en UML</span>
+            </button>
+            <button class="type-card" data-type="class" type="button">
+              <strong>Classes</strong>
+              <span>Les objets et leurs liens</span>
+            </button>
+            <button class="type-card" data-type="use_case" type="button">
+              <strong>Cas d’utilisation</strong>
+              <span>Qui fait quoi ?</span>
+            </button>
+            <button class="type-card" data-type="sequence" type="button">
+              <strong>Séquence</strong>
+              <span>Dans quel ordre ?</span>
+            </button>
+            <button class="type-card" data-type="activity" type="button">
+              <strong>Activités</strong>
+              <span>Les étapes du parcours</span>
+            </button>
+            <button class="type-card" data-type="state" type="button">
+              <strong>États</strong>
+              <span>Changements de statut</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btnGenerateDiagram" class="btn btn-primary btn-lg btn-block" type="button">
+          ✨ Créer mon diagramme
+        </button>
+
+        <!-- Bloc optionnel masqué par défaut (selon consigne enseignant) -->
+        <div id="manualToolsBox" class="manual-box hidden">
+          <div class="guide-label">Édition manuelle (optionnel)</div>
+          <p class="muted-xs">Pour ajuster un diagramme de classes à la souris.</p>
+          <div class="grid-2">
+            <button id="btnManualAddClass" class="btn btn-secondary btn-sm" type="button">+ Classe</button>
+            <button id="btnManualSave" class="btn btn-primary btn-sm" type="button">Enregistrer</button>
+          </div>
+          <div id="manualInspector" class="manual-inspector"></div>
+        </div>
+      </aside>
+
+      <!-- Grand canvas central -->
+      <main class="studio-canvas-area">
+        <div id="autoReasonBanner" class="auto-reason-banner hidden">
+          <span id="autoReasonText"></span>
+          <div id="otherViewsRow" class="other-views-row"></div>
+        </div>
+
+        <div id="emptyCanvasState" class="empty-canvas">
+          <div class="empty-illustration">✦</div>
+          <h2>Votre futur diagramme apparaîtra ici</h2>
+          <p>Décrivez votre idée à gauche (ou choisissez un exemple), puis cliquez sur <strong>« Créer mon diagramme »</strong>.</p>
+        </div>
+
+        <div id="canvasScroll" class="canvas-scroll hidden">
+          <svg id="studioSvg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="m-triangle" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+                <path d="M 1 1 L 13 7 L 1 13 z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+              </marker>
+              <marker id="m-diamond-fill" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="14" markerHeight="10" orient="auto-start-reverse">
+                <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="#1e293b" stroke="#1e293b" stroke-width="1.2" />
+              </marker>
+              <marker id="m-diamond-empty" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="14" markerHeight="10" orient="auto-start-reverse">
+                <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" />
+              </marker>
+              <marker id="m-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+                <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#334155" stroke-width="1.5" />
+              </marker>
+            </defs>
+            <g id="svgRelations"></g>
+            <g id="svgElements"></g>
+          </svg>
+        </div>
+
+        <!-- Outils discrets flottants -->
+        <div class="canvas-float-tools">
+          <button id="btnZoomOut" class="tool-btn" type="button" title="Zoom arrière">−</button>
+          <span id="zoomLabel" class="zoom-label">100 %</span>
+          <button id="btnZoomIn" class="tool-btn" type="button" title="Zoom avant">+</button>
+          <button id="btnRelayout" class="tool-btn wide" type="button" title="Réorganiser automatiquement">Réorganiser</button>
+        </div>
+
+        <!-- Barre de dialogue IA flottante en bas du canvas -->
+        <div id="floatingChat" class="floating-chat hidden">
+          <div id="chatFeedback" class="chat-feedback hidden"></div>
+          <div class="floating-chat-row">
+            <span class="chat-spark">✨</span>
+            <input
+              id="studioChatInput"
+              type="text"
+              placeholder="Demandez une modification à l’IA… (ex. Ajoute une classe Paiement liée à Commande)"
+            />
+            <button id="btnStudioChatSend" class="btn btn-primary btn-sm" type="button">Modifier</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       VUE 4 : CONSOLE D'ADMINISTRATION (Confidentialité stricte)
+       ===================================================================== -->
+  <section id="viewAdmin" class="app-shell hidden">
+    <header class="app-topbar">
+      <div class="brand-lockup">
+        <span class="brand-mark admin">A</span>
+        <div>
+          <strong>Modelia Admin</strong>
+          <span>Comptes &amp; suivi de l’IA</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="adminUserBadge" class="user-pill"></span>
+        <button id="btnLogoutAdmin" class="btn btn-ghost btn-sm" type="button">Déconnexion</button>
+      </div>
+    </header>
+
+    <main class="dash-main">
+      <div class="privacy-notice">
+        <strong>Confidentialité garantie :</strong> en tant qu’administrateur, vous gérez l’état des comptes et suivez les statistiques techniques d’usage de l’IA. Vous n’avez <strong>jamais accès au contenu des diagrammes</strong> des utilisateurs.
+      </div>
+
+      <div class="kpi-grid" id="adminKpis"></div>
+
+      <section class="dash-section">
+        <div class="section-head">
+          <h2>Comptes utilisateurs</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Utilisateur</th>
+                <th>Email</th>
+                <th>Rôle</th>
+                <th>Projets</th>
+                <th>Appels IA</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dash-section">
+        <div class="section-head">
+          <h2>Usage IA par modèle</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fournisseur</th>
+                <th>Modèle</th>
+                <th>Appels</th>
+                <th>Erreurs</th>
+                <th>Latence moyenne</th>
+              </tr>
+            </thead>
+            <tbody id="adminProvidersBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <!-- =====================================================================
+       MODALES (Nouveau projet, Partage avec droits, Historique, Résultat)
+       ===================================================================== -->
+  <div id="modalProject" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Nouveau projet</h3>
+        <button data-close="modalProject" class="icon-btn" type="button">×</button>
+      </div>
+      <label>Nom du projet
+        <input id="newProjName" type="text" placeholder="Ex. Application de réservation" />
+      </label>
+      <label>Description (optionnel)
+        <input id="newProjDesc" type="text" placeholder="Courte note pour vous y retrouver" />
+      </label>
+      <div class="modal-actions">
+        <button data-close="modalProject" class="btn btn-ghost" type="button">Annuler</button>
+        <button id="btnConfirmProject" class="btn btn-primary" type="button">Créer le projet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalShare" class="modal hidden">
+    <div class="modal-card modal-md">
+      <div class="modal-head">
+        <h3>Partager ce diagramme</h3>
+        <button data-close="modalShare" class="icon-btn" type="button">×</button>
+      </div>
+      <p class="form-sub">Invitez un membre de votre équipe par email et choisissez précisément ses droits.</p>
+
+      <label>Adresse email du destinataire
+        <input id="shareEmail" type="email" placeholder="collegue@esp.sn" />
+      </label>
+
+      <div class="perm-cards">
+        <button class="perm-choice active" data-perm="read" type="button">
+          <strong>Lecture seule</strong>
+          <span>Peut consulter, faire expliquer et exporter, sans rien modifier.</span>
+        </button>
+        <button class="perm-choice" data-perm="write" type="button">
+          <strong>Lecture &amp; modification</strong>
+          <span>Peut consulter et modifier avec l’IA ou à la souris. Ne peut ni supprimer ni repartager.</span>
+        </button>
+      </div>
+
+      <button id="btnConfirmShare" class="btn btn-primary btn-block" type="button">Accorder l’accès</button>
+
+      <div class="shares-list-wrap">
+        <h4>Personnes ayant accès</h4>
+        <div id="sharesList" class="shares-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalHistory" class="modal hidden">
+    <div class="modal-card modal-md">
+      <div class="modal-head">
+        <h3>Historique des versions</h3>
+        <button data-close="modalHistory" class="icon-btn" type="button">×</button>
+      </div>
+      <p class="form-sub">Chaque modification crée une nouvelle version. Vous pouvez revenir en arrière à tout moment.</p>
+      <div id="versionsList" class="versions-list"></div>
+    </div>
+  </div>
+
+  <div id="modalTextResult" class="modal hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="resultModalTitle">Résultat</h3>
+        <button data-close="modalTextResult" class="icon-btn" type="button">×</button>
+      </div>
+      <pre id="resultModalBody" class="result-pre"></pre>
+      <div class="modal-actions">
+        <button id="btnResultCopy" class="btn btn-secondary" type="button">Copier</button>
+        <button id="btnResultDownload" class="btn btn-primary" type="button">Télécharger</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

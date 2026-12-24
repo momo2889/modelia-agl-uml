@@ -1,0 +1,65 @@
+[
+  {
+    "id": "P3-01",
+    "titre": "Contradiction sur les multiplicités",
+    "enonce": "Dans une boutique en ligne, une commande ne contient qu'un seul produit unique. Plus loin, le client veut pouvoir appliquer une remise par ligne de commande et calculer le total des différents produits achetés dans une même commande.",
+    "incoherences_attendues": [
+      {
+        "type": "contradiction",
+        "description": "Une commande ne peut pas à la fois contenir « un seul produit unique » et plusieurs « différents produits » via des lignes de commande."
+      }
+    ]
+  },
+  {
+    "id": "P3-02",
+    "titre": "Acteur / concept manquant",
+    "enonce": "Le système de gestion de clinique permet de planifier des consultations et d'émettre des ordonnances. Les consultations sont validées et facturées à la fin de la visite, puis archivées. Un historique des prescriptions est accessible depuis le dossier médical.",
+    "incoherences_attendues": [
+      {
+        "type": "oubli",
+        "description": "Les acteurs Médecin et Patient ne sont pas explicitement définis alors qu'on parle de consultations, d'ordonnances et de dossier médical."
+      },
+      {
+        "type": "oubli",
+        "description": "La notion de Facture / Paiement n'est pas décrite malgré la mention « facturées »."
+      }
+    ]
+  },
+  {
+    "id": "P3-03",
+    "titre": "Doublon terminologique (synonymes)",
+    "enonce": "Un adhérent peut emprunter jusqu'à 3 ouvrages. Le membre reçoit une alerte par e-mail si un livre n'est pas rendu à temps. Chaque lecteur possède un numéro d'inscription unique et une date d'expiration de son abonnement.",
+    "incoherences_attendues": [
+      {
+        "type": "ambiguite_terminologique",
+        "description": "Les termes « adhérent », « membre » et « lecteur » semblent désigner la même entité ; même remarque pour « ouvrage » et « livre »."
+      }
+    ]
+  },
+  {
+    "id": "P3-04",
+    "titre": "Règle métier contradictoire sur les statuts",
+    "enonce": "Une facture créée est d'abord à l'état Brouillon. Une facture payée ne peut jamais être modifiée ni supprimée. Cependant, le comptable peut annuler une facture et supprimer toutes les factures datant de plus de 30 jours, quel que soit leur état.",
+    "incoherences_attendues": [
+      {
+        "type": "contradiction",
+        "description": "Interdiction absolue de supprimer une facture payée vs suppression de toutes les factures de plus de 30 jours quel que soit leur état."
+      }
+    ]
+  },
+  {
+    "id": "P3-05",
+    "titre": "Référence incomplète et relation floue",
+    "enonce": "Un cours est dispensé dans une salle et suivi par des inscrits. Le système gère aussi des badges d'accès et des certificats de réussite délivrés automatiquement lorsque le seuil est atteint.",
+    "incoherences_attendues": [
+      {
+        "type": "ambiguite",
+        "description": "« Le seuil » n'est pas défini (note minimale, taux de présence, crédits validés ?)."
+      },
+      {
+        "type": "oubli",
+        "description": "Aucun lien ni règle n'explique qui utilise les badges d'accès (salles, inscrits, enseignants ?) ni comment est calculée la réussite."
+      }
+    ]
+  }
+]

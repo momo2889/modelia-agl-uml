@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: modelia-agl-uml
+    runtime: python
+    plan: free
+    buildCommand: "python3 --version"
+    startCommand: "python3 app_server.py"
+    envVars:
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-2.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

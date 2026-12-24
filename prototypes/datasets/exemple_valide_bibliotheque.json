@@ -1,0 +1,121 @@
+{
+  "title": "Gestion d'une bibliothèque universitaire",
+  "diagram_type": "class",
+  "version": 1,
+  "schema_version": "1.0",
+  "elements": [
+    {
+      "id": "c_utilisateur",
+      "name": "Utilisateur",
+      "kind": "abstract",
+      "attributes": [
+        { "name": "id", "type": "int", "visibility": "-" },
+        { "name": "nom", "type": "String", "visibility": "-" },
+        { "name": "email", "type": "String", "visibility": "-" }
+      ],
+      "methods": [
+        { "name": "emprunter", "params": [{ "name": "exemplaire", "type": "Exemplaire" }], "return_type": "Emprunt", "visibility": "+", "is_abstract": true }
+      ]
+    },
+    {
+      "id": "c_etudiant",
+      "name": "Etudiant",
+      "kind": "class",
+      "attributes": [
+        { "name": "numeroCarte", "type": "String", "visibility": "-" },
+        { "name": "filiere", "type": "String", "visibility": "-" }
+      ],
+      "methods": [
+        { "name": "emprunter", "params": [{ "name": "exemplaire", "type": "Exemplaire" }], "return_type": "Emprunt", "visibility": "+" }
+      ]
+    },
+    {
+      "id": "c_livre",
+      "name": "Livre",
+      "kind": "class",
+      "attributes": [
+        { "name": "isbn", "type": "String", "visibility": "-" },
+        { "name": "titre", "type": "String", "visibility": "-" },
+        { "name": "auteur", "type": "String", "visibility": "-" }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c_exemplaire",
+      "name": "Exemplaire",
+      "kind": "class",
+      "attributes": [
+        { "name": "codeBarre", "type": "String", "visibility": "-" },
+        { "name": "etat", "type": "EtatExemplaire", "visibility": "-" }
+      ],
+      "methods": [
+        { "name": "estDisponible", "params": [], "return_type": "boolean", "visibility": "+" }
+      ]
+    },
+    {
+      "id": "c_emprunt",
+      "name": "Emprunt",
+      "kind": "class",
+      "attributes": [
+        { "name": "dateEmprunt", "type": "Date", "visibility": "-" },
+        { "name": "dateRetourPrevue", "type": "Date", "visibility": "-" },
+        { "name": "dateRetourEffective", "type": "Date", "visibility": "-" }
+      ],
+      "methods": [
+        { "name": "calculerRetard", "params": [], "return_type": "int", "visibility": "+" }
+      ]
+    },
+    {
+      "id": "e_etat",
+      "name": "EtatExemplaire",
+      "kind": "enum",
+      "attributes": [
+        { "name": "DISPONIBLE", "type": "enum", "visibility": "+" },
+        { "name": "EMPRUNTE", "type": "enum", "visibility": "+" },
+        { "name": "ENDOMMAGE", "type": "enum", "visibility": "+" }
+      ],
+      "methods": []
+    }
+  ],
+  "relations": [
+    {
+      "id": "r_heritage_etudiant",
+      "kind": "inheritance",
+      "source": "c_etudiant",
+      "target": "c_utilisateur"
+    },
+    {
+      "id": "r_comp_livre_ex",
+      "kind": "composition",
+      "source": "c_livre",
+      "target": "c_exemplaire",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1..*",
+      "label": "possède"
+    },
+    {
+      "id": "r_assoc_user_emprunt",
+      "kind": "association",
+      "source": "c_utilisateur",
+      "target": "c_emprunt",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*",
+      "label": "effectue"
+    },
+    {
+      "id": "r_assoc_ex_emprunt",
+      "kind": "association",
+      "source": "c_exemplaire",
+      "target": "c_emprunt",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*",
+      "label": "concerne"
+    },
+    {
+      "id": "r_dep_ex_etat",
+      "kind": "dependency",
+      "source": "c_exemplaire",
+      "target": "e_etat"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Secrets et variables locales (NE JAMAIS COMMITTER)
+.env
+.env.*
+!.env.example
+
+# Base de données locale et clé JWT auto-générée
+data/
+*.db
+*.sqlite
+*.sqlite3
+.jwt_secret
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Frontend / Node
+node_modules/
+dist/
+build/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
