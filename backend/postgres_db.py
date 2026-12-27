@@ -195,18 +195,33 @@ class PostgresDatabase:
             database_url = "postgresql://" + database_url[len("postgres://") :]
         self.database_url = database_url
         self._lock = threading.Lock()
-        self._conn = psycopg2.connect(self.database_url, cursor_factory=psycopg2.extras.RealDictCursor)
+        print("  [DB] Connexion PostgreSQL (timeout 10 s)...", flush=True)
+        self._conn = psycopg2.connect(
+            self.database_url,
+            cursor_factory=psycopg2.extras.RealDictCursor,
+            connect_timeout=10,
+        )
+        print("  [DB] Connexion PostgreSQL établie, vérification du schéma...", flush=True)
         self._init_schema()
+        print("  [DB] Schéma PostgreSQL prêt.", flush=True)
 
     def _ensure_conn(self) -> None:
         if self._conn.closed:
-            self._conn = psycopg2.connect(self.database_url, cursor_factory=psycopg2.extras.RealDictCursor)
+            self._conn = psycopg2.connect(
+                self.database_url,
+                cursor_factory=psycopg2.extras.RealDictCursor,
+                connect_timeout=10,
+            )
 
     def _init_schema(self) -> None:
         with self._lock:
             self._ensure_conn()
             with self._conn.cursor() as cur:
-                cur.execute(PG_SCHEMA_SQL)
+                # Exécute chaque instruction DDL séparément pour un diagnostic précis
+                for stmt in PG_SCHEMA_SQL.split(";"):
+                    clean = stmt.strip()
+                    if clean:
+                        cur.execute(clean)
                 cur.execute("ALTER TABLE shares ADD COLUMN IF NOT EXISTS can_export BOOLEAN NOT NULL DEFAULT TRUE")
                 cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE")
             self._conn.commit()

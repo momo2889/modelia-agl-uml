@@ -483,15 +483,20 @@ def create_app_handler(services: BackendServices):
 def _create_database(settings):
     """Choisit PostgreSQL si DATABASE_URL est défini (Render), sinon SQLite local."""
     if settings.database_url.startswith(("postgres://", "postgresql://")):
-        from backend.postgres_db import PostgresDatabase
+        try:
+            from backend.postgres_db import PostgresDatabase
 
-        print("  Base de données : PostgreSQL (persistante)")
-        return PostgresDatabase(settings.database_url)
-    print(f"  Base de données : SQLite locale ({settings.db_path})")
+            print("  Base de données : PostgreSQL (persistante)", flush=True)
+            return PostgresDatabase(settings.database_url)
+        except Exception as exc:
+            print(f"  [ERREUR] Connexion PostgreSQL échouée : {exc}", flush=True)
+            print(f"  [SECOURS] Bascule temporaire vers SQLite ({settings.db_path})", flush=True)
+    print(f"  Base de données : SQLite locale ({settings.db_path})", flush=True)
     return Database(settings.db_path)
 
 
 def main() -> int:
+    print("  [BOOT] Démarrage de Modelia...", flush=True)
     settings = load_settings()
     db = _create_database(settings)
     services = BackendServices(db, settings)
@@ -500,9 +505,9 @@ def main() -> int:
     host = os.getenv("HOST") or ("0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
     port = int(os.getenv("PORT", "8080"))
     server = ThreadingHTTPServer((host, port), create_app_handler(services))
-    print(f"\n  AGL UML Studio (Modelia) prêt sur : http://{host}:{port}")
-    print("  Compte admin démo : admin@agl-uml.local / Admin@2026!")
-    print("  Appuie sur Ctrl+C pour arrêter.\n")
+    print(f"\n  AGL UML Studio (Modelia) prêt sur : http://{host}:{port}", flush=True)
+    print("  Compte admin démo : admin@agl-uml.local / Admin@2026!", flush=True)
+    print("  Appuie sur Ctrl+C pour arrêter.\n", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
