@@ -147,10 +147,35 @@ class TestAppServerAPI(unittest.TestCase):
         # 7. Admin views users & AI stats (UC15, UC16)
         st, users = self._req("GET", "/api/v1/admin/users", token=adm_tok)
         self.assertEqual(st, 200)
-        self.assertEqual(len(users["users"]), 3)
+        emails = {u["email"] for u in users["users"]}
+        self.assertTrue({"alice@esp.sn", "bob@esp.sn", "admin@test.local"}.issubset(emails))
         st, stats = self._req("GET", "/api/v1/admin/ai-usage", token=adm_tok)
         self.assertEqual(st, 200)
         self.assertGreaterEqual(stats["total_calls"], 1)
+
+    def test_email_otp_verification_flow(self) -> None:
+        # 1. Demande de code OTP (mode démo local -> demo_code renvoyé)
+        st, otp = self._req("POST", "/api/v1/auth/send-code", {"email": "claire@esp.sn"})
+        self.assertEqual(st, 200)
+        self.assertIn("demo_code", otp)
+        code = otp["demo_code"]
+
+        # 2. Mauvais code -> 422 refusé
+        st, _ = self._req("POST", "/api/v1/auth/register", {
+            "first_name": "Claire", "last_name": "Diagne",
+            "email": "claire@esp.sn", "password": "Password123!",
+            "verification_code": "000000" if code != "000000" else "999999",
+        })
+        self.assertEqual(st, 422)
+
+        # 3. Bon code -> 201 compte créé
+        st, ok = self._req("POST", "/api/v1/auth/register", {
+            "first_name": "Claire", "last_name": "Diagne",
+            "email": "claire@esp.sn", "password": "Password123!",
+            "verification_code": code,
+        })
+        self.assertEqual(st, 201)
+        self.assertEqual(ok["user"]["email"], "claire@esp.sn")
 
 
 if __name__ == "__main__":

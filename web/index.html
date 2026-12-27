@@ -1,315 +1,283 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Modelia — Atelier de modélisation UML</title>
+  <title>Modelia — Atelier de Génie Logiciel UML</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
   <!-- =====================================================================
-       VUE 1 : AUTHENTIFICATION (Épurée, sobre, style outil pro)
+       VUE 1 : AUTHENTIFICATION (AGL sombre raffiné + vérification email OTP)
        ===================================================================== -->
   <section id="viewAuth" class="auth-screen">
-    <div class="auth-aside">
-      <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="3" y="3" width="8" height="6" rx="1.2"/>
-          <rect x="13" y="15" width="8" height="6" rx="1.2"/>
-          <rect x="13" y="3" width="8" height="6" rx="1.2"/>
-          <path d="M11 6h2M17 9v6"/>
-        </svg>
-        <span class="brand-name">Modelia</span>
-      </div>
-
-      <div class="aside-copy">
-        <h1>Modélisez vos logiciels en langage naturel.</h1>
-        <p>Rédigez un besoin en français, vérifiez sa cohérence et obtenez un diagramme UML structuré, partageable et exportable.</p>
-      </div>
-
-      <!-- Schéma filaire sobre (aucun dégradé criard) -->
-      <svg class="aside-blueprint" viewBox="0 0 360 150" fill="none" aria-hidden="true">
-        <rect x="8" y="20" width="112" height="58" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-        <line x1="8" y1="40" x2="120" y2="40" stroke="#E2E8F0"/>
-        <text x="64" y="34" text-anchor="middle" font-size="10" font-weight="600" fill="#111827" font-family="Inter, sans-serif">Commande</text>
-        <text x="16" y="54" font-size="9" fill="#64748B" font-family="ui-monospace, monospace">- date : Date</text>
-        <text x="16" y="68" font-size="9" fill="#64748B" font-family="ui-monospace, monospace">- statut : Statut</text>
-
-        <rect x="220" y="16" width="124" height="58" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-        <line x1="220" y1="36" x2="344" y2="36" stroke="#E2E8F0"/>
-        <text x="282" y="30" text-anchor="middle" font-size="10" font-weight="600" fill="#111827" font-family="Inter, sans-serif">Paiement</text>
-        <text x="228" y="50" font-size="9" fill="#64748B" font-family="ui-monospace, monospace">- montant : double</text>
-        <text x="228" y="64" font-size="9" fill="#64748B" font-family="ui-monospace, monospace">+ valider() : bool</text>
-
-        <rect x="116" y="102" width="124" height="40" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-        <line x1="116" y1="122" x2="240" y2="122" stroke="#E2E8F0"/>
-        <text x="178" y="116" text-anchor="middle" font-size="10" font-weight="600" fill="#111827" font-family="Inter, sans-serif">Client</text>
-        <text x="124" y="135" font-size="9" fill="#64748B" font-family="ui-monospace, monospace">- email : String</text>
-
-        <line x1="120" y1="45" x2="220" y2="45" stroke="#475569" stroke-width="1.2"/>
-        <text x="129" y="39" font-size="8.5" fill="#64748B">1</text>
-        <text x="202" y="39" font-size="8.5" fill="#64748B">0..1</text>
-        <line x1="64" y1="78" x2="116" y2="122" stroke="#475569" stroke-width="1.2"/>
-      </svg>
-
-      <div class="aside-foot">ESP / UCAD — Département Génie Informatique</div>
-    </div>
-
-    <div class="auth-main">
-      <div class="auth-box">
-        <div class="auth-tabs" role="tablist">
-          <button id="tabLogin" class="tab-item active" type="button">Connexion</button>
-          <button id="tabRegister" class="tab-item" type="button">Inscription</button>
+    <div class="auth-shell">
+      <div class="auth-left">
+        <div class="brand">
+          <span class="brand-glyph">M</span>
+          <div>
+            <strong>Modelia</strong>
+            <span>Atelier UML</span>
+          </div>
         </div>
 
-        <form id="loginForm" class="stack-form">
-          <div>
-            <h2>Se connecter</h2>
-            <p class="sub">Accédez à vos projets et diagrammes partagés.</p>
-          </div>
-          <label>Email
-            <input id="loginEmail" type="email" required placeholder="prenom.nom@esp.sn" autocomplete="email" />
-          </label>
-          <label>Mot de passe
-            <input id="loginPassword" type="password" required placeholder="••••••••" autocomplete="current-password" />
-          </label>
-          <button class="btn btn-primary btn-block" type="submit">Continuer</button>
-          <p class="hint-line">Admin démo : <code>admin@agl-uml.local</code> / <code>Admin@2026!</code></p>
-        </form>
+        <div class="auth-pitch">
+          <h1>Un vrai atelier de modélisation UML, directement dans le navigateur.</h1>
+          <p>Décrivez un système en français, contrôlez la cohérence des exigences, générez vos 5 types de diagrammes et collaborez avec des droits précis.</p>
+        </div>
 
-        <form id="registerForm" class="stack-form hidden">
-          <div>
-            <h2>Créer un compte</h2>
-            <p class="sub">Ouvrez votre espace personnel de modélisation.</p>
+        <div class="auth-specs">
+          <div class="spec-row"><span class="spec-dot blue"></span>Classes, Cas d’utilisation, Séquence, Activités, États</div>
+          <div class="spec-row"><span class="spec-dot green"></span>Validation UML déterministe et historique immuable</div>
+          <div class="spec-row"><span class="spec-dot amber"></span>Partage sécurisé : lecture, modification et droit d’export</div>
+        </div>
+
+        <div class="auth-credit">ESP / UCAD · Département Génie Informatique · DIC 2</div>
+      </div>
+
+      <div class="auth-right">
+        <div class="auth-card">
+          <div class="auth-tabs">
+            <button id="tabLogin" class="auth-tab active" type="button">Connexion</button>
+            <button id="tabRegister" class="auth-tab" type="button">Inscription</button>
           </div>
-          <div class="grid-2">
-            <label>Prénom
-              <input id="regFirstName" type="text" required placeholder="Fatou" />
+
+          <form id="loginForm" class="auth-form">
+            <label>Adresse email
+              <input id="loginEmail" type="email" required placeholder="prenom.nom@esp.sn" autocomplete="email" />
             </label>
-            <label>Nom
-              <input id="regLastName" type="text" required placeholder="Ndiaye" />
+            <label>Mot de passe
+              <input id="loginPassword" type="password" required placeholder="••••••••" autocomplete="current-password" />
             </label>
-          </div>
-          <label>Email
-            <input id="regEmail" type="email" required placeholder="prenom.nom@esp.sn" autocomplete="email" />
-          </label>
-          <label>Mot de passe (min. 8 caractères)
-            <input id="regPassword" type="password" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
-          </label>
-          <button class="btn btn-primary btn-block" type="submit">Créer le compte</button>
-        </form>
+            <button class="btn btn-accent btn-block" type="submit">Ouvrir l’atelier</button>
+            <div class="demo-cred">Admin démo : <code>admin@agl-uml.local</code> / <code>Admin@2026!</code></div>
+          </form>
+
+          <form id="registerForm" class="auth-form hidden">
+            <div class="grid-2">
+              <label>Prénom
+                <input id="regFirstName" type="text" required placeholder="Fatou" />
+              </label>
+              <label>Nom
+                <input id="regLastName" type="text" required placeholder="Ndiaye" />
+              </label>
+            </div>
+            <label>Adresse email
+              <div class="input-with-btn">
+                <input id="regEmail" type="email" required placeholder="prenom.nom@esp.sn" autocomplete="email" />
+                <button id="btnSendCode" class="btn btn-ghost btn-sm" type="button">Envoyer le code</button>
+              </div>
+            </label>
+            <div id="otpNotice" class="otp-notice hidden"></div>
+            <label>Code de vérification (6 chiffres)
+              <input id="regOtpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Ex. 482910" autocomplete="one-time-code" />
+            </label>
+            <label>Mot de passe (8 caractères min.)
+              <input id="regPassword" type="password" required minlength="8" placeholder="••••••••" autocomplete="new-password" />
+            </label>
+            <button class="btn btn-accent btn-block" type="submit">Vérifier et créer le compte</button>
+          </form>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- =====================================================================
-       VUE 2 : TABLEAU DE BORD (Style gestionnaire de fichiers pro)
+       VUE 2 : WORKBENCH AGL (Style StarUML / Visual Paradigm / VS Code)
+       Accès immédiat après connexion — zéro étape intermédiaire !
        ===================================================================== -->
-  <section id="viewDashboard" class="app-shell hidden">
-    <header class="topbar">
-      <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="3" y="3" width="8" height="6" rx="1.2"/>
-          <rect x="13" y="15" width="8" height="6" rx="1.2"/>
-          <rect x="13" y="3" width="8" height="6" rx="1.2"/>
-          <path d="M11 6h2M17 9v6"/>
-        </svg>
-        <span class="brand-name">Modelia</span>
-      </div>
-      <div class="topbar-actions">
-        <span id="dashUserBadge" class="user-tag"></span>
-        <button id="btnLogoutDash" class="btn btn-ghost btn-sm" type="button">Déconnexion</button>
-      </div>
-    </header>
-
-    <main class="dash-layout">
-      <div class="dash-header">
-        <div>
-          <h1 id="dashGreeting">Espace de travail</h1>
-          <p class="sub">Vos projets de modélisation et les diagrammes partagés avec vous.</p>
-        </div>
-        <div class="btn-group">
-          <button id="btnNewProject" class="btn btn-secondary" type="button">Nouveau projet</button>
-          <button id="btnQuickCreate" class="btn btn-primary" type="button">Nouveau diagramme</button>
-        </div>
+  <section id="viewWorkbench" class="workbench hidden">
+    <!-- Barre de titre / onglet document (40px) -->
+    <header class="ide-topbar">
+      <div class="ide-brand">
+        <span class="brand-glyph sm">M</span>
+        <span class="ide-app-name">Modelia</span>
       </div>
 
-      <div class="dash-toolbar">
-        <div class="filter-tabs">
-          <button class="filter-btn active" data-filter="all" type="button">Tout</button>
-          <button class="filter-btn" data-filter="mine" type="button">Mes projets</button>
-          <button class="filter-btn" data-filter="shared" type="button">Partagés avec moi</button>
-        </div>
-        <input id="dashSearch" class="search-input" type="search" placeholder="Rechercher un projet ou un diagramme…" />
+      <div class="ide-doc-tab">
+        <span id="tabValidDot" class="dot neutral"></span>
+        <span id="studioDocTitle">Nouveau diagramme</span>
+        <span id="studioTypeBadge" class="tab-badge">Auto</span>
+        <span id="studioVersionPill" class="tab-ver">brouillon</span>
       </div>
 
-      <section id="secProjects" class="dash-section">
-        <div class="section-bar">
-          <h2>Mes projets <span id="projectsCount" class="counter">0</span></h2>
-        </div>
-        <div id="projectsGrid" class="cards-grid"></div>
-      </section>
+      <div class="ide-actions">
+        <span id="studioPermPill" class="perm-badge owner">Propriétaire</span>
 
-      <section id="selectedProjectSection" class="dash-section hidden">
-        <div class="section-bar">
-          <div class="inline-group">
-            <h2 id="selectedProjectTitle">Diagrammes</h2>
-            <button id="btnDeleteProject" class="btn btn-link-danger btn-sm" type="button">Supprimer le projet</button>
-          </div>
-          <button id="btnNewDiagramInProject" class="btn btn-secondary btn-sm" type="button">Ajouter un diagramme</button>
-        </div>
-        <div id="projectDiagramsGrid" class="cards-grid"></div>
-      </section>
-
-      <section id="secShared" class="dash-section">
-        <div class="section-bar">
-          <h2>Partagés avec moi <span id="sharedCount" class="counter">0</span></h2>
-        </div>
-        <div id="sharedGrid" class="cards-grid"></div>
-      </section>
-    </main>
-  </section>
-
-  <!-- =====================================================================
-       VUE 3 : STUDIO DE MODÉLISATION (Épuré, calme, professionnel)
-       ===================================================================== -->
-  <section id="viewStudio" class="studio-shell hidden">
-    <header class="studio-topbar">
-      <div class="topbar-left">
-        <button id="btnBackToDash" class="icon-text-btn" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
-          Projets
-        </button>
-        <span class="sep">/</span>
-        <strong id="studioDocTitle" class="doc-title">Nouveau diagramme</strong>
-        <span id="studioTypeBadge" class="tag">Auto</span>
-        <span id="studioVersionPill" class="tag subtle">Brouillon</span>
-        <span id="studioPermPill" class="tag perm-owner">Propriétaire</span>
-      </div>
-
-      <div class="topbar-actions">
-        <button id="btnToggleSidebar" class="btn btn-ghost btn-sm" type="button" title="Afficher ou masquer le panneau">Panneau</button>
-        <span id="studioValidPill" class="valid-tag neutral">Prêt</span>
-
-        <select id="studioProviderSelect" class="compact-select" title="Moteur de génération">
+        <select id="studioProviderSelect" class="ide-select" title="Fournisseur IA">
           <option value="gemini">Gemini</option>
-          <option value="mock">Hors ligne</option>
+          <option value="mock">Mock</option>
         </select>
 
-        <button id="btnStudioExplain" class="btn btn-ghost btn-sm" type="button">Expliquer</button>
-        <button id="btnStudioEvaluate" class="btn btn-ghost btn-sm" type="button">Évaluer</button>
-        <button id="btnStudioHistory" class="btn btn-ghost btn-sm" type="button">Historique</button>
-        <button id="btnStudioShare" class="btn btn-secondary btn-sm" type="button">Partager</button>
+        <button id="btnStudioExplain" class="ide-btn" type="button" title="Expliquer le diagramme">Expliquer</button>
+        <button id="btnStudioEvaluate" class="ide-btn" type="button" title="Évaluer la qualité UML">Évaluer</button>
+        <button id="btnStudioShare" class="ide-btn" type="button" title="Partager et gérer les droits">Partager</button>
 
         <div class="dropdown">
-          <button id="btnExportMenu" class="btn btn-primary btn-sm" type="button">Exporter</button>
+          <button id="btnExportMenu" class="btn btn-accent btn-sm" type="button">Exporter ▾</button>
           <div id="exportDropdown" class="dropdown-menu hidden">
-            <button data-export="png" type="button">Image PNG (.png)</button>
-            <button data-export="svg" type="button">Image SVG (.svg)</button>
+            <button data-export="png" type="button">Image PNG (fond blanc)</button>
+            <button data-export="svg" type="button">Image SVG vectorielle</button>
             <button data-export="plantuml" type="button">Source PlantUML (.puml)</button>
             <button data-export="java" type="button">Code Java (.java)</button>
             <button data-export="json" type="button">Données JSON (.json)</button>
             <div class="dropdown-divider"></div>
-            <button id="btnToggleManual" type="button">Mode édition manuelle (optionnel)</button>
+            <button id="btnToggleManual" type="button">Palette manuelle (optionnel)</button>
           </div>
         </div>
       </div>
     </header>
 
-    <div id="readOnlyBanner" class="notice-bar hidden">
-      <span id="accessNoticeText">Ce diagramme est partagé en lecture seule.</span>
-    </div>
+    <!-- Corps principal : Rail d'activités | Panneau latéral | Canvas infini -->
+    <div id="ideMain" class="ide-main">
+      <!-- Rail d'activités vertical (46px) -->
+      <nav class="activity-rail" aria-label="Navigation atelier">
+        <button class="rail-btn active" data-panel="explorer" type="button" title="Explorateur de projets">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </button>
+        <button class="rail-btn" data-panel="assistant" type="button" title="Générateur texte → UML">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6.3 6.3l2.1 2.1m7.2 7.2 2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1"/></svg>
+        </button>
+        <button class="rail-btn" data-panel="history" type="button" title="Historique des versions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </button>
 
-    <div id="studioBody" class="studio-body">
-      <!-- Panneau latéral sobre -->
-      <aside id="studioSidebar" class="studio-sidebar">
-        <div class="field-block">
-          <div class="field-head">
-            <span>Description du besoin</span>
-            <select id="exampleSelect" class="inline-select">
+        <div class="rail-spacer"></div>
+
+        <button id="btnThemeToggle" class="rail-btn" type="button" title="Basculer thème Clair / Sombre">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <button id="btnLogout" class="rail-btn" type="button" title="Déconnexion">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </nav>
+
+      <!-- Panneau latéral contextuel (repliable) -->
+      <aside id="sideDrawer" class="side-drawer">
+        <!-- Onglet 1 : Explorateur -->
+        <div id="panel-explorer" class="drawer-pane">
+          <div class="drawer-header">
+            <span>EXPLORATEUR</span>
+            <div class="drawer-head-btns">
+              <button id="btnNewProject" class="mini-icon-btn" type="button" title="Nouveau projet">+P</button>
+              <button id="btnNewDiagram" class="mini-icon-btn" type="button" title="Nouveau diagramme">+</button>
+            </div>
+          </div>
+
+          <input id="treeSearch" class="tree-search" type="search" placeholder="Filtrer…" />
+
+          <div class="tree-group">
+            <div class="tree-group-title">MES PROJETS</div>
+            <div id="explorerProjects" class="tree-list"></div>
+          </div>
+
+          <div class="tree-group">
+            <div class="tree-group-title">PARTAGÉS AVEC MOI</div>
+            <div id="explorerShared" class="tree-list"></div>
+          </div>
+        </div>
+
+        <!-- Onglet 2 : Assistant Texte → UML -->
+        <div id="panel-assistant" class="drawer-pane hidden">
+          <div class="drawer-header">
+            <span>CONCEPTION GUIDÉE</span>
+            <select id="exampleSelect" class="drawer-select">
               <option value="">Exemples…</option>
             </select>
           </div>
-          <textarea
-            id="studioInputText"
-            rows="7"
-            placeholder="Décrivez votre système en français (acteurs, actions, règles, statuts ou objets)…"
-          ></textarea>
-          <button id="btnCheckText" class="btn btn-ghost btn-sm btn-block" type="button">Vérifier la cohérence</button>
+
+          <div class="drawer-body">
+            <label>Description du besoin
+              <textarea id="studioInputText" rows="8" placeholder="Décrivez votre système en français…"></textarea>
+            </label>
+
+            <button id="btnCheckText" class="btn btn-ghost btn-sm btn-block" type="button">Analyser la cohérence</button>
+
+            <div id="analysisBox" class="analysis-box hidden">
+              <div class="analysis-head">
+                <strong id="analysisSummary">Analyse</strong>
+                <button id="btnCloseAnalysis" class="mini-icon-btn" type="button">×</button>
+              </div>
+              <div id="analysisItems" class="analysis-items"></div>
+            </div>
+
+            <label>Type de diagramme
+              <select id="diagramTypeSelect">
+                <option value="auto">Automatique (l’IA choisit)</option>
+                <option value="class">Classes</option>
+                <option value="use_case">Cas d’utilisation</option>
+                <option value="sequence">Séquence</option>
+                <option value="activity">Activités</option>
+                <option value="state">États-transitions</option>
+              </select>
+            </label>
+            <p id="typeHelperText" class="drawer-hint">L’IA sélectionne la vue la plus adaptée à votre texte.</p>
+
+            <button id="btnGenerateDiagram" class="btn btn-accent btn-block" type="button">Générer le diagramme</button>
+
+            <div id="manualToolsBox" class="manual-box hidden">
+              <div class="tree-group-title">EDITION MANUELLE (OPTION)</div>
+              <div class="grid-2">
+                <button id="btnManualAddClass" class="btn btn-ghost btn-sm" type="button">+ Classe</button>
+                <button id="btnManualSave" class="btn btn-accent btn-sm" type="button">Sauver</button>
+              </div>
+              <div id="manualInspector" class="manual-inspector"></div>
+            </div>
+          </div>
         </div>
 
-        <div id="analysisBox" class="analysis-panel hidden">
-          <div class="analysis-head">
-            <strong id="analysisSummary">Analyse</strong>
-            <button id="btnCloseAnalysis" class="icon-btn" type="button" title="Fermer">×</button>
+        <!-- Onglet 3 : Historique des versions -->
+        <div id="panel-history" class="drawer-pane hidden">
+          <div class="drawer-header">
+            <span>HISTORIQUE</span>
           </div>
-          <div id="analysisItems" class="analysis-items"></div>
-        </div>
-
-        <div class="field-block">
-          <label for="diagramTypeSelect">Type de diagramme</label>
-          <select id="diagramTypeSelect">
-            <option value="auto">Automatique (recommandé)</option>
-            <option value="class">Classes — objets et liens</option>
-            <option value="use_case">Cas d’utilisation — qui fait quoi</option>
-            <option value="sequence">Séquence — ordre des échanges</option>
-            <option value="activity">Activités — étapes du processus</option>
-            <option value="state">États — cycle de vie et statuts</option>
-          </select>
-          <p id="typeHelperText" class="helper-text">Le système analyse le texte et sélectionne la vue la plus pertinente.</p>
-        </div>
-
-        <button id="btnGenerateDiagram" class="btn btn-primary btn-block" type="button">Générer le diagramme</button>
-
-        <!-- Mode édition manuelle optionnel (masqué par défaut) -->
-        <div id="manualToolsBox" class="manual-panel hidden">
-          <div class="field-head">
-            <span>Édition manuelle</span>
-            <span class="tag subtle">Option</span>
+          <div id="versionsList" class="drawer-body versions-list">
+            <p class="drawer-hint">Ouvrez ou générez un diagramme pour consulter ses versions.</p>
           </div>
-          <p class="helper-text">Glissez les classes sur le canvas ou ajoutez une nouvelle classe.</p>
-          <div class="grid-2">
-            <button id="btnManualAddClass" class="btn btn-secondary btn-sm" type="button">+ Classe</button>
-            <button id="btnManualSave" class="btn btn-primary btn-sm" type="button">Enregistrer</button>
-          </div>
-          <div id="manualInspector" class="manual-inspector"></div>
         </div>
       </aside>
 
-      <!-- Canvas principal -->
-      <main class="studio-canvas-area">
-        <div id="autoReasonBanner" class="context-bar hidden">
-          <span id="autoReasonText"></span>
-          <div id="otherViewsRow" class="other-views"></div>
+      <!-- Canvas infini de modélisation -->
+      <main class="canvas-stage">
+        <div id="readOnlyBanner" class="stage-notice hidden">
+          <span id="accessNoticeText"></span>
         </div>
 
-        <div id="emptyCanvasState" class="empty-canvas">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.3">
-            <rect x="3" y="3" width="7" height="5" rx="1"/>
-            <rect x="14" y="16" width="7" height="5" rx="1"/>
-            <rect x="14" y="3" width="7" height="5" rx="1"/>
-            <path d="M10 5.5h4M17.5 8v8M6.5 8v10.5H14"/>
-          </svg>
-          <h2>Aucun diagramme affiché</h2>
-          <p>Saisissez un texte dans le panneau de gauche (ou choisissez un exemple), puis cliquez sur <strong>Générer le diagramme</strong>.</p>
+        <div id="autoReasonBanner" class="context-strip hidden">
+          <span id="autoReasonText"></span>
+          <div id="otherViewsRow" class="view-pills"></div>
+        </div>
+
+        <div id="emptyCanvasState" class="empty-stage">
+          <div class="empty-grid-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+              <rect x="3" y="3" width="7" height="5" rx="1"/>
+              <rect x="14" y="16" width="7" height="5" rx="1"/>
+              <rect x="14" y="3" width="7" height="5" rx="1"/>
+              <path d="M10 5.5h4M17.5 8v8M6.5 8v10.5H14"/>
+            </svg>
+          </div>
+          <h2>Prêt à modéliser</h2>
+          <p>Ouvrez un diagramme dans l’<strong>Explorateur</strong> ou décrivez votre besoin dans <strong>Conception guidée</strong>.</p>
+          <button id="btnStartAssistant" class="btn btn-accent btn-sm" type="button">Décrire un besoin</button>
         </div>
 
         <div id="canvasScroll" class="canvas-scroll hidden">
           <svg id="studioSvg" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <marker id="m-triangle" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
-                <path d="M 1 1 L 13 7 L 1 13 z" fill="#FFFFFF" stroke="#334155" stroke-width="1.4" />
+                <path d="M 1 1 L 13 7 L 1 13 z" fill="var(--canvas-bg)" stroke="var(--uml-stroke)" stroke-width="1.4" />
               </marker>
               <marker id="m-diamond-fill" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="13" markerHeight="9" orient="auto-start-reverse">
-                <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="#334155" stroke="#334155" stroke-width="1.1" />
+                <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="var(--uml-stroke)" stroke="var(--uml-stroke)" stroke-width="1.1" />
               </marker>
               <marker id="m-diamond-empty" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="13" markerHeight="9" orient="auto-start-reverse">
-                <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="#FFFFFF" stroke="#334155" stroke-width="1.3" />
+                <path d="M 1 6 L 8 1 L 15 6 L 8 11 z" fill="var(--canvas-bg)" stroke="var(--uml-stroke)" stroke-width="1.3" />
               </marker>
               <marker id="m-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
-                <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#334155" stroke-width="1.4" />
+                <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="var(--uml-stroke)" stroke-width="1.4" />
               </marker>
             </defs>
             <g id="svgRelations"></g>
@@ -317,87 +285,81 @@
           </svg>
         </div>
 
-        <!-- Outils flottants sobres -->
-        <div class="canvas-controls">
-          <button id="btnZoomOut" class="tool-btn" type="button" title="Zoom arrière">−</button>
-          <span id="zoomLabel" class="zoom-text">100%</span>
-          <button id="btnZoomIn" class="tool-btn" type="button" title="Zoom avant">+</button>
-          <span class="mini-sep"></span>
+        <!-- Outils flottants coin haut droit -->
+        <div class="zoom-bar">
+          <button id="btnZoomOut" class="tool-btn" type="button">−</button>
+          <span id="zoomLabel" class="zoom-val">100%</span>
+          <button id="btnZoomIn" class="tool-btn" type="button">+</button>
+          <span class="vsep"></span>
           <button id="btnRelayout" class="tool-btn wide" type="button">Réorganiser</button>
         </div>
 
-        <!-- Barre de modification rapide en bas -->
-        <div id="floatingChat" class="command-bar hidden">
-          <div id="chatFeedback" class="command-feedback hidden"></div>
-          <div class="command-row">
-            <input
-              id="studioChatInput"
-              type="text"
-              placeholder="Demander un ajustement… ex. Ajoute une classe Paiement liée à Commande"
-            />
-            <button id="btnStudioChatSend" class="btn btn-primary btn-sm" type="button">Appliquer</button>
+        <!-- Barre de commande en bas -->
+        <div id="floatingChat" class="cmd-dock hidden">
+          <div id="chatFeedback" class="cmd-feedback hidden"></div>
+          <div class="cmd-row">
+            <input id="studioChatInput" type="text" placeholder="Modifier ce diagramme… ex. Ajoute une classe Facture liée à Commande" />
+            <button id="btnStudioChatSend" class="btn btn-accent btn-sm" type="button">Appliquer</button>
           </div>
         </div>
       </main>
     </div>
+
+    <!-- Barre de statut IDE (24px) -->
+    <footer class="ide-statusbar">
+      <div class="status-left">
+        <span id="sbUser">—</span>
+        <span class="sb-sep">|</span>
+        <span id="sbModel">Gemini 2.5 Flash</span>
+        <span class="sb-sep">|</span>
+        <span id="sbValid">Prêt</span>
+      </div>
+      <div class="status-right">
+        <span id="sbCounts">0 élément · 0 relation</span>
+        <span class="sb-sep">|</span>
+        <span id="sbZoom">100%</span>
+      </div>
+    </footer>
   </section>
 
   <!-- =====================================================================
-       VUE 4 : ADMINISTRATION (Confidentialité stricte)
+       VUE 3 : CONSOLE D'ADMINISTRATION (Confidentialité stricte)
        ===================================================================== -->
-  <section id="viewAdmin" class="app-shell hidden">
-    <header class="topbar">
-      <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        </svg>
-        <span class="brand-name">Modelia Admin</span>
+  <section id="viewAdmin" class="admin-shell hidden">
+    <header class="ide-topbar">
+      <div class="ide-brand">
+        <span class="brand-glyph sm">A</span>
+        <span class="ide-app-name">Modelia Admin</span>
       </div>
-      <div class="topbar-actions">
-        <span id="adminUserBadge" class="user-tag"></span>
+      <div class="ide-actions">
+        <span id="adminUserBadge" class="tab-ver"></span>
+        <button id="btnThemeToggleAdmin" class="ide-btn" type="button">Thème</button>
         <button id="btnLogoutAdmin" class="btn btn-ghost btn-sm" type="button">Déconnexion</button>
       </div>
     </header>
 
-    <main class="dash-layout">
-      <div class="privacy-bar">
-        Accès restreint : vous gérez l’état des comptes et suivez les statistiques techniques d’usage sans accès au contenu des diagrammes des utilisateurs.
+    <main class="admin-main">
+      <div class="privacy-note">
+        Politique de confidentialité active : l’administrateur gère les comptes et consulte les métriques techniques d’usage IA, sans jamais accéder au contenu des diagrammes utilisateurs.
       </div>
-
       <div id="adminKpis" class="kpi-grid"></div>
-
-      <section class="dash-section">
-        <div class="section-bar"><h2>Comptes utilisateurs</h2></div>
+      <section class="admin-section">
+        <h2>Comptes utilisateurs</h2>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
-              <tr>
-                <th>Utilisateur</th>
-                <th>Email</th>
-                <th>Rôle</th>
-                <th>Projets</th>
-                <th>Requêtes IA</th>
-                <th>Statut</th>
-                <th>Action</th>
-              </tr>
+              <tr><th>Utilisateur</th><th>Email</th><th>Rôle</th><th>Projets</th><th>Requêtes IA</th><th>Statut</th><th>Action</th></tr>
             </thead>
             <tbody id="adminUsersBody"></tbody>
           </table>
         </div>
       </section>
-
-      <section class="dash-section">
-        <div class="section-bar"><h2>Usage par fournisseur</h2></div>
+      <section class="admin-section">
+        <h2>Usage IA par fournisseur</h2>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
-              <tr>
-                <th>Fournisseur</th>
-                <th>Modèle</th>
-                <th>Requêtes</th>
-                <th>Erreurs</th>
-                <th>Latence moyenne</th>
-              </tr>
+              <tr><th>Fournisseur</th><th>Modèle</th><th>Requêtes</th><th>Erreurs</th><th>Latence moy.</th></tr>
             </thead>
             <tbody id="adminProvidersBody"></tbody>
           </table>
@@ -413,17 +375,17 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3>Nouveau projet</h3>
-        <button data-close="modalProject" class="icon-btn" type="button">×</button>
+        <button data-close="modalProject" class="mini-icon-btn" type="button">×</button>
       </div>
       <label>Nom du projet
-        <input id="newProjName" type="text" placeholder="Ex. Plateforme de réservation" />
+        <input id="newProjName" type="text" placeholder="Ex. Système bancaire" />
       </label>
       <label>Description (optionnel)
-        <input id="newProjDesc" type="text" placeholder="Courte description du contexte" />
+        <input id="newProjDesc" type="text" placeholder="Brève note" />
       </label>
       <div class="modal-actions">
         <button data-close="modalProject" class="btn btn-ghost" type="button">Annuler</button>
-        <button id="btnConfirmProject" class="btn btn-primary" type="button">Créer</button>
+        <button id="btnConfirmProject" class="btn btn-accent" type="button">Créer</button>
       </div>
     </div>
   </div>
@@ -432,47 +394,30 @@
     <div class="modal-card modal-md">
       <div class="modal-head">
         <h3>Partager ce diagramme</h3>
-        <button data-close="modalShare" class="icon-btn" type="button">×</button>
+        <button data-close="modalShare" class="mini-icon-btn" type="button">×</button>
       </div>
-      <p class="sub">Définissez qui peut consulter, modifier ou exporter ce diagramme.</p>
-
       <label>Email du destinataire
         <input id="shareEmail" type="email" placeholder="membre@esp.sn" />
       </label>
-
       <div class="perm-grid">
-        <button class="perm-option active" data-perm="read" type="button">
+        <button class="perm-opt active" data-perm="read" type="button">
           <strong>Lecture seule</strong>
-          <span>Consulter et comprendre le schéma sans pouvoir le modifier.</span>
+          <span>Consulter sans modifier.</span>
         </button>
-        <button class="perm-option" data-perm="write" type="button">
-          <strong>Lecture &amp; modification</strong>
-          <span>Modifier le schéma sans pouvoir le supprimer ni le repartager.</span>
+        <button class="perm-opt" data-perm="write" type="button">
+          <strong>Modification</strong>
+          <span>Modifier sans supprimer ni repartager.</span>
         </button>
       </div>
-
-      <label class="checkbox-row">
+      <label class="chk-line">
         <input id="shareCanExport" type="checkbox" checked />
-        <span>Autoriser ce destinataire à exporter le diagramme (PNG, SVG, PlantUML, Java, JSON)</span>
+        <span>Autoriser l’export (PNG, SVG, PlantUML, Java, JSON)</span>
       </label>
-
-      <button id="btnConfirmShare" class="btn btn-primary btn-block" type="button">Accorder l’accès</button>
-
-      <div class="shares-block">
-        <h4>Personnes ayant accès</h4>
+      <button id="btnConfirmShare" class="btn btn-accent btn-block" type="button">Accorder l’accès</button>
+      <div class="shares-list-wrap">
+        <div class="tree-group-title">ACCÈS ACTIFS</div>
         <div id="sharesList" class="shares-list"></div>
       </div>
-    </div>
-  </div>
-
-  <div id="modalHistory" class="modal hidden">
-    <div class="modal-card modal-md">
-      <div class="modal-head">
-        <h3>Historique des versions</h3>
-        <button data-close="modalHistory" class="icon-btn" type="button">×</button>
-      </div>
-      <p class="sub">Restaurez une version antérieure à tout moment sans perdre l’historique.</p>
-      <div id="versionsList" class="versions-list"></div>
     </div>
   </div>
 
@@ -480,12 +425,12 @@
     <div class="modal-card modal-lg">
       <div class="modal-head">
         <h3 id="resultModalTitle">Résultat</h3>
-        <button data-close="modalTextResult" class="icon-btn" type="button">×</button>
+        <button data-close="modalTextResult" class="mini-icon-btn" type="button">×</button>
       </div>
       <pre id="resultModalBody" class="result-pre"></pre>
       <div class="modal-actions">
-        <button id="btnResultCopy" class="btn btn-secondary" type="button">Copier</button>
-        <button id="btnResultDownload" class="btn btn-primary" type="button">Télécharger</button>
+        <button id="btnResultCopy" class="btn btn-ghost" type="button">Copier</button>
+        <button id="btnResultDownload" class="btn btn-accent" type="button">Télécharger</button>
       </div>
     </div>
   </div>

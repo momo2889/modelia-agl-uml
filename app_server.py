@@ -307,12 +307,18 @@ def create_app_handler(services: BackendServices):
             try:
                 body = self._read_json()
 
+                if path == "/api/v1/auth/send-code":
+                    res = services.request_email_code(str(body.get("email") or ""))
+                    self._send_json(res)
+                    return
+
                 if path == "/api/v1/auth/register":
                     res = services.register(
                         str(body.get("first_name") or ""),
                         str(body.get("last_name") or ""),
                         str(body.get("email") or ""),
                         str(body.get("password") or ""),
+                        verification_code=body.get("verification_code"),
                     )
                     self._send_json(res, HTTPStatus.CREATED)
                     return

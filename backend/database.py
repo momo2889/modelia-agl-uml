@@ -35,8 +35,17 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash   TEXT NOT NULL,
     role            TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
     is_active       INTEGER NOT NULL DEFAULT 1,
+    email_verified  INTEGER NOT NULL DEFAULT 1,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+    email           TEXT PRIMARY KEY COLLATE NOCASE,
+    code_hash       TEXT NOT NULL,
+    expires_at      INTEGER NOT NULL,
+    attempts        INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS projects (
@@ -180,10 +189,13 @@ class Database:
     def _init_schema(self) -> None:
         with self._lock:
             self._conn.executescript(SCHEMA_SQL)
-            # Migration douce si une ancienne base SQLite existe sans la colonne can_export
+            # Migration douce si une ancienne base SQLite existe sans les colonnes récentes
             cols = {r[1] for r in self._conn.execute("PRAGMA table_info(shares)").fetchall()}
             if "can_export" not in cols:
                 self._conn.execute("ALTER TABLE shares ADD COLUMN can_export INTEGER NOT NULL DEFAULT 1")
+            ucols = {r[1] for r in self._conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "email_verified" not in ucols:
+                self._conn.execute("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1")
             self._conn.commit()
 
     def close(self) -> None:
@@ -199,6 +211,36 @@ class Database:
             except Exception:
                 self._conn.rollback()
                 raise
+
+    # -------- Email OTP Verification --------
+    def save_email_otp(self, email: str, code_hash: str, expires_at: int) -> None:
+        clean = email.strip().lower()
+        with self.tx() as conn:
+            conn.execute(
+                """INSERT INTO email_verifications (email, code_hash, expires_at, attempts, created_at)
+                   VALUES (?, ?, ?, 0, ?)
+                   ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,
+                   expires_at=excluded.expires_at, attempts=0, created_at=excluded.created_at""",
+                (clean, code_hash, int(expires_at), _now_iso()),
+            )
+
+    def get_email_otp(self, email: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM email_verifications WHERE email = ?", (email.strip().lower(),)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def increment_otp_attempts(self, email: str) -> None:
+        with self.tx() as conn:
+            conn.execute(
+                "UPDATE email_verifications SET attempts = attempts + 1 WHERE email = ?",
+                (email.strip().lower(),),
+            )
+
+    def delete_email_otp(self, email: str) -> None:
+        with self.tx() as conn:
+            conn.execute("DELETE FROM email_verifications WHERE email = ?", (email.strip().lower(),))
 
     # -------- Users --------
     def create_user(

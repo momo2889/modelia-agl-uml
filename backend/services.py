@@ -8,13 +8,18 @@ Applique strictement les règles de sécurité :
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import re
+import secrets
+import time
 from typing import Any
 
 from backend.config import Settings
 from backend.database import Database
 from backend.java_exporter import generate_java_bundle, generate_java_files
+from backend.mailer import send_verification_code_email
 from backend.security import AuthError, ForbiddenError, create_jwt, hash_password, verify_password
 from prototypes.ai_gateway import LLMProviderError, PasserelleIA, build_gateway_from_env
 from prototypes.p1_text_to_diagram import generate_and_validate
@@ -122,17 +127,71 @@ class BackendServices:
             raise ForbiddenError("Le propriétaire n'a pas autorisé l'export de ce diagramme.")
         return diagram, perm, can_export
 
-    # ---------- Authentification (UC11, UC12) ----------
-    def register(self, first_name: str, last_name: str, email: str, password: str) -> dict[str, Any]:
+    # ---------- Authentification & Vérification email OTP (UC11, UC12) ----------
+    def _validate_email_format(self, email: str) -> str:
+        clean = email.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", clean):
+            raise ServiceError("Adresse email invalide.", status_code=422)
+        return clean
+
+    def _hash_otp(self, email: str, code: str) -> str:
+        return hashlib.sha256(f"{email}:{code}:{self.settings.jwt_secret}".encode("utf-8")).hexdigest()
+
+    def request_email_code(self, email: str) -> dict[str, Any]:
+        """Génère et envoie un code de vérification OTP à 6 chiffres (valable 10 min)."""
+        clean_email = self._validate_email_format(email)
+        if self.db.get_user_by_email(clean_email):
+            raise ServiceError("Un compte existe déjà avec cette adresse email.", status_code=409)
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        expires_at = int(time.time()) + 600
+        self.db.save_email_otp(clean_email, self._hash_otp(clean_email, code), expires_at)
+        send_res = send_verification_code_email(clean_email, code)
+        if send_res.channel in ("resend", "smtp") and not send_res.delivered:
+            raise ServiceError(send_res.message, status_code=502)
+        payload: dict[str, Any] = {
+            "email": clean_email,
+            "channel": send_res.channel,
+            "expires_in_seconds": 600,
+            "message": send_res.message,
+        }
+        # En mode démo (aucun SMTP/Resend configuré), on renvoie le code pour test
+        if send_res.channel == "demo":
+            payload["demo_code"] = code
+        return payload
+
+    def register(
+        self,
+        first_name: str,
+        last_name: str,
+        email: str,
+        password: str,
+        verification_code: str | None = None,
+    ) -> dict[str, Any]:
         if not first_name.strip() or not last_name.strip():
             raise ServiceError("Le nom et le prénom sont obligatoires.", status_code=422)
-        clean_email = email.strip().lower()
-        if "@" not in clean_email or "." not in clean_email.split("@")[-1]:
-            raise ServiceError("Adresse email invalide.", status_code=422)
+        clean_email = self._validate_email_format(email)
         if len(password) < 8:
             raise ServiceError("Le mot de passe doit contenir au moins 8 caractères.", status_code=422)
         if self.db.get_user_by_email(clean_email):
             raise ServiceError("Un compte existe déjà avec cette adresse email.", status_code=409)
+
+        # Si un code OTP a été fourni (ou si un code a été demandé), on le vérifie strictement
+        otp_rec = self.db.get_email_otp(clean_email)
+        if verification_code is not None or otp_rec is not None:
+            if not otp_rec:
+                raise ServiceError("Demandez d'abord un code de vérification pour cet email.", status_code=422)
+            if int(otp_rec["expires_at"]) < int(time.time()):
+                self.db.delete_email_otp(clean_email)
+                raise ServiceError("Code expiré. Veuillez demander un nouveau code.", status_code=422)
+            if int(otp_rec["attempts"]) >= 5:
+                self.db.delete_email_otp(clean_email)
+                raise ServiceError("Trop de tentatives. Demandez un nouveau code.", status_code=429)
+            provided = str(verification_code or "").strip()
+            expected_hash = otp_rec["code_hash"]
+            if not hmac.compare_digest(self._hash_otp(clean_email, provided), expected_hash):
+                self.db.increment_otp_attempts(clean_email)
+                raise ServiceError("Code de vérification incorrect.", status_code=422)
+            self.db.delete_email_otp(clean_email)
 
         user = self.db.create_user(first_name, last_name, clean_email, hash_password(password), role="user")
         # Projet de bienvenue pour fluidifier la première utilisation

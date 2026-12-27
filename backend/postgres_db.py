@@ -37,8 +37,17 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash   TEXT NOT NULL,
     role            TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    email_verified  BOOLEAN NOT NULL DEFAULT TRUE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+    email           TEXT PRIMARY KEY,
+    code_hash       TEXT NOT NULL,
+    expires_at      BIGINT NOT NULL,
+    attempts        INTEGER NOT NULL DEFAULT 0,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS projects (
@@ -199,6 +208,7 @@ class PostgresDatabase:
             with self._conn.cursor() as cur:
                 cur.execute(PG_SCHEMA_SQL)
                 cur.execute("ALTER TABLE shares ADD COLUMN IF NOT EXISTS can_export BOOLEAN NOT NULL DEFAULT TRUE")
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE")
             self._conn.commit()
 
     def close(self) -> None:
@@ -233,6 +243,28 @@ class PostgresDatabase:
                 cur.execute(sql, params)
                 rows = cur.fetchall()
         return [_serialize_row(r) for r in rows]
+
+    # -------- Email OTP Verification --------
+    def save_email_otp(self, email: str, code_hash: str, expires_at: int) -> None:
+        with self.tx() as cur:
+            cur.execute(
+                """INSERT INTO email_verifications (email, code_hash, expires_at, attempts, created_at)
+                   VALUES (%s, %s, %s, 0, NOW())
+                   ON CONFLICT (email) DO UPDATE SET code_hash=EXCLUDED.code_hash,
+                   expires_at=EXCLUDED.expires_at, attempts=0, created_at=NOW()""",
+                (email.strip().lower(), code_hash, int(expires_at)),
+            )
+
+    def get_email_otp(self, email: str) -> dict[str, Any] | None:
+        return self._fetchone("SELECT * FROM email_verifications WHERE LOWER(email) = %s", (email.strip().lower(),))
+
+    def increment_otp_attempts(self, email: str) -> None:
+        with self.tx() as cur:
+            cur.execute("UPDATE email_verifications SET attempts = attempts + 1 WHERE LOWER(email) = %s", (email.strip().lower(),))
+
+    def delete_email_otp(self, email: str) -> None:
+        with self.tx() as cur:
+            cur.execute("DELETE FROM email_verifications WHERE LOWER(email) = %s", (email.strip().lower(),))
 
     # -------- Users --------
     def create_user(
