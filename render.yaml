@@ -1,11 +1,21 @@
+databases:
+  - name: modelia-db
+    plan: free
+    databaseName: modelia_uml
+    user: modelia_user
+
 services:
   - type: web
     name: modelia-agl-uml
     runtime: python
     plan: free
-    buildCommand: "python3 --version"
+    buildCommand: "pip install -r requirements.txt"
     startCommand: "python3 app_server.py"
     envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: modelia-db
+          property: connectionString
       - key: AI_PROVIDER
         value: gemini
       - key: GEMINI_MODEL

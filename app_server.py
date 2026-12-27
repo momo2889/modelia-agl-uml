@@ -398,6 +398,7 @@ def create_app_handler(services: BackendServices):
                         m.group(1),
                         str(body.get("recipient_email") or ""),
                         str(body.get("permission") or "read"),
+                        can_export=bool(body.get("can_export", True)),
                     )
                     self._send_json(share, HTTPStatus.CREATED)
                     return
@@ -473,9 +474,20 @@ def create_app_handler(services: BackendServices):
     return AppHandler
 
 
+def _create_database(settings):
+    """Choisit PostgreSQL si DATABASE_URL est défini (Render), sinon SQLite local."""
+    if settings.database_url.startswith(("postgres://", "postgresql://")):
+        from backend.postgres_db import PostgresDatabase
+
+        print("  Base de données : PostgreSQL (persistante)")
+        return PostgresDatabase(settings.database_url)
+    print(f"  Base de données : SQLite locale ({settings.db_path})")
+    return Database(settings.db_path)
+
+
 def main() -> int:
     settings = load_settings()
-    db = Database(settings.db_path)
+    db = _create_database(settings)
     services = BackendServices(db, settings)
     services.ensure_demo_admin("admin@agl-uml.local", "Admin@2026!")
 

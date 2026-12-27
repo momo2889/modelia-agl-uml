@@ -21,6 +21,7 @@ class Settings:
     jwt_ttl_seconds: int
     ai_timeout_seconds: float
     exports_dir: Path
+    database_url: str = ""
 
 
 def load_settings() -> Settings:
@@ -28,6 +29,7 @@ def load_settings() -> Settings:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
+    database_url = os.getenv("DATABASE_URL", "").strip()
     db_env = os.getenv("SQLITE_DB_PATH", "").strip()
     db_path = Path(db_env) if db_env else DATA_DIR / "agl_uml.db"
 
@@ -47,4 +49,5 @@ def load_settings() -> Settings:
         jwt_ttl_seconds=int(os.getenv("JWT_TTL_SECONDS", str(24 * 3600))),
         ai_timeout_seconds=float(os.getenv("AI_TIMEOUT_SECONDS", "15")),
         exports_dir=EXPORTS_DIR,
+        database_url=database_url,
     )

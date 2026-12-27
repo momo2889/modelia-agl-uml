@@ -119,6 +119,7 @@ CREATE TABLE shares (
     recipient_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     granted_by      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     permission      share_permission NOT NULL DEFAULT 'read',
+    can_export      BOOLEAN NOT NULL DEFAULT TRUE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (diagram_id, recipient_id)

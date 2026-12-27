@@ -23,10 +23,12 @@ Le premier prototype technique (`demo_server.py` / `demo_web/`) servait uniqueme
 
 - **Écran Connexion / Inscription** dédié avec mots de passe hashés (`PBKDF2-HMAC-SHA256` avec sel aléatoire) et sessions **JWT HS256**.
 - **Tableau de bord personnel** : *Mes projets* et *Partagés avec moi* avec badges visuels explicites (`Propriétaire`, `Lecture seule`, `Modification`).
-- **Modale de partage à droits fins (UC9)** :
-  - **Lecture seule (`read`)** : bandeaux et verrouillage visuel côté client + refus strict `HTTP 403` côté serveur sur toute modification.
+- **Partage à droits fins (UC9) — Lecture, Modification et Export** :
+  - **Lecture seule (`read`)** : bandeau d'information et verrouillage côté client + refus strict `HTTP 403` côté serveur sur toute modification.
   - **Lecture et modification (`write`)** : droit de modifier (par IA ou manuellement) et de restaurer une version, mais interdiction de supprimer ou de repartager (`HTTP 403`).
-  - Modification du droit ou révocation instantanée en 1 clic.
+  - **Droit d'export granulaire (`can_export`)** : case dédiée lors du partage permettant au propriétaire d'autoriser ou d'interdire le téléchargement (`PNG`, `SVG`, `PlantUML`, `Java`, `JSON`), vérifié côté interface **et** côté serveur (`HTTP 403`).
+- **Design épuré « outil professionnel »** : refonte complète de `web/` (palette sobre monochrome blanc / gris doux / anthracite avec accent bleu ardoise `#0F4C81`, zéro effet néon/IA cliché, panneau latéral repliable, recherche instantanée sur le tableau de bord, export **PNG haute résolution**, mode **Auto** par défaut avec basculement 1 clic entre les 5 vues et flèches courbées SVG).
+- **Compatibilité MySQL 8** : ajout du schéma [`E2_schema_db_mysql.sql`](../elaboration/E2_schema_db_mysql.sql) équivalent à PostgreSQL pour un déploiement MySQL / phpMyAdmin.
 - **Console d'administration isolée (`role=admin`)** : gestion des comptes (`Actif` / `Désactivé`), KPIs agrégés d'usage IA (`appels`, `taux de réussite`, `latence`, `bascules de secours`), et **blocage strict `HTTP 403` sur tout contenu de diagramme utilisateur**.
 
 ---

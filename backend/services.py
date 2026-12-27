@@ -95,8 +95,8 @@ class BackendServices:
 
     def _check_diagram_access(
         self, user: dict[str, Any], diagram_id: str, required: str = "read"
-    ) -> tuple[dict[str, Any], str]:
-        """Retourne (diagram, permission) ou lève 403/404.
+    ) -> tuple[dict[str, Any], str, bool]:
+        """Retourne (diagram, permission, can_export) ou lève 403/404.
 
         Règle stricte du rapport : l'administrateur n'a PAS accès au contenu des diagrammes.
         """
@@ -107,16 +107,20 @@ class BackendServices:
             raise ServiceError("Diagramme introuvable.", status_code=404)
 
         if diagram["owner_id"] == user["id"]:
-            return diagram, "owner"
+            return diagram, "owner", True
 
-        perm = self.db.get_share_permission(diagram_id, user["id"])
-        if perm is None:
+        share = self.db.get_share_record(diagram_id, user["id"])
+        if share is None:
             raise ForbiddenError("Vous n'avez pas accès à ce diagramme.")
+        perm = share["permission"]
+        can_export = bool(share["can_export"])
         if required == "owner":
             raise ForbiddenError("Seul le propriétaire du diagramme peut effectuer cette action.")
         if required == "write" and perm != "write":
             raise ForbiddenError("Ce diagramme est partagé en lecture seule.")
-        return diagram, perm
+        if required == "export" and not can_export:
+            raise ForbiddenError("Le propriétaire n'a pas autorisé l'export de ce diagramme.")
+        return diagram, perm, can_export
 
     # ---------- Authentification (UC11, UC12) ----------
     def register(self, first_name: str, last_name: str, email: str, password: str) -> dict[str, Any]:
@@ -182,15 +186,15 @@ class BackendServices:
 
     # ---------- Diagrammes & Versions (UC5, UC8) ----------
     def get_diagram_detail(self, user: dict[str, Any], diagram_id: str) -> dict[str, Any]:
-        diagram, perm = self._check_diagram_access(user, diagram_id, required="read")
+        diagram, perm, can_export = self._check_diagram_access(user, diagram_id, required="read")
         val = validate_diagram(diagram["content_json"])
         puml = to_plantuml(diagram_from_dict(diagram["content_json"])) if val.is_valid else ""
-        return {**diagram, "permission": perm, "validation": val.to_dict(), "plantuml": puml}
+        return {**diagram, "permission": perm, "can_export": can_export, "validation": val.to_dict(), "plantuml": puml}
 
     def save_diagram_edit(
         self, user: dict[str, Any], diagram_id: str, content_json: dict[str, Any], title: str | None = None, summary: str = "Édition manuelle (UC5)"
     ) -> dict[str, Any]:
-        self._check_diagram_access(user, diagram_id, required="write")
+        _, perm, can_export = self._check_diagram_access(user, diagram_id, required="write")
         val = validate_diagram(content_json)
         if not val.is_valid:
             raise ServiceError(
@@ -200,7 +204,7 @@ class BackendServices:
             )
         updated = self.db.save_diagram_version(diagram_id, content_json, user["id"], "manual_edit", summary, title=title)
         puml = to_plantuml(diagram_from_dict(content_json))
-        return {**updated, "validation": val.to_dict(), "plantuml": puml}
+        return {**updated, "permission": perm, "can_export": can_export, "validation": val.to_dict(), "plantuml": puml}
 
     def delete_diagram(self, user: dict[str, Any], diagram_id: str) -> None:
         self._check_diagram_access(user, diagram_id, required="owner")
@@ -211,7 +215,7 @@ class BackendServices:
         return self.db.list_versions(diagram_id)
 
     def restore_version(self, user: dict[str, Any], diagram_id: str, version_number: int) -> dict[str, Any]:
-        self._check_diagram_access(user, diagram_id, required="write")
+        _, perm, can_export = self._check_diagram_access(user, diagram_id, required="write")
         snap = self.db.get_version(diagram_id, version_number)
         if not snap:
             raise ServiceError(f"Version v{version_number} introuvable.", status_code=404)
@@ -224,7 +228,7 @@ class BackendServices:
         )
         val = validate_diagram(updated["content_json"])
         puml = to_plantuml(diagram_from_dict(updated["content_json"])) if val.is_valid else ""
-        return {**updated, "validation": val.to_dict(), "plantuml": puml}
+        return {**updated, "permission": perm, "can_export": can_export, "validation": val.to_dict(), "plantuml": puml}
 
     # ---------- Assistant IA (UC1, UC2, UC3, UC4, UC6, UC7) ----------
     def analyze(self, user: dict[str, Any], text: str, project_id: str | None = None, provider_choice: str | None = None) -> dict[str, Any]:
@@ -322,7 +326,7 @@ class BackendServices:
     def chat_correct(
         self, user: dict[str, Any], diagram_id: str, message: str, provider_choice: str | None = None
     ) -> dict[str, Any]:
-        diagram, _ = self._check_diagram_access(user, diagram_id, required="write")
+        diagram, perm, can_export = self._check_diagram_access(user, diagram_id, required="write")
         if not message.strip():
             raise ServiceError("Le message de correction est vide.", status_code=422)
         gw = self._get_gateway(provider_choice)
@@ -358,7 +362,7 @@ class BackendServices:
         self, user: dict[str, Any], diagram_id: str, focus: str | None = None, provider_choice: str | None = None
     ) -> dict[str, Any]:
         """UC6 : Faire expliquer un modèle par l'IA."""
-        diagram, _ = self._check_diagram_access(user, diagram_id, required="read")
+        diagram, _, _ = self._check_diagram_access(user, diagram_id, required="read")
         gw = self._get_gateway(provider_choice)
         sys_p, usr_p = build_explain_prompts(diagram["content_json"], focus=focus)
         try:
@@ -373,7 +377,7 @@ class BackendServices:
         self, user: dict[str, Any], diagram_id: str, reference_diagram: dict[str, Any] | None = None, provider_choice: str | None = None
     ) -> dict[str, Any]:
         """UC7 : Évaluer un diagramme ou le comparer à un modèle de référence."""
-        diagram, _ = self._check_diagram_access(user, diagram_id, required="read")
+        diagram, _, _ = self._check_diagram_access(user, diagram_id, required="read")
         gw = self._get_gateway(provider_choice)
         sys_p, usr_p = build_evaluate_prompts(diagram["content_json"], reference_diagram=reference_diagram)
         try:
@@ -397,7 +401,12 @@ class BackendServices:
 
     # ---------- Partage (UC9) ----------
     def share_diagram(
-        self, user: dict[str, Any], diagram_id: str, recipient_email: str, permission: str
+        self,
+        user: dict[str, Any],
+        diagram_id: str,
+        recipient_email: str,
+        permission: str,
+        can_export: bool = True,
     ) -> dict[str, Any]:
         self._check_diagram_access(user, diagram_id, required="owner")
         if permission not in ("read", "write"):
@@ -407,7 +416,7 @@ class BackendServices:
             raise ServiceError("Aucun utilisateur trouvé avec cet email.", status_code=404)
         if recipient["id"] == user["id"]:
             raise ServiceError("Impossible de partager un diagramme avec soi-même.", status_code=400)
-        return self.db.upsert_share(diagram_id, recipient["id"], user["id"], permission)
+        return self.db.upsert_share(diagram_id, recipient["id"], user["id"], permission, can_export=can_export)
 
     def list_shares(self, user: dict[str, Any], diagram_id: str) -> list[dict[str, Any]]:
         self._check_diagram_access(user, diagram_id, required="owner")
@@ -425,7 +434,7 @@ class BackendServices:
 
     # ---------- Exports & Code Java (UC10, UC14) ----------
     def export_diagram(self, user: dict[str, Any], diagram_id: str, fmt: str) -> dict[str, Any]:
-        diagram, _ = self._check_diagram_access(user, diagram_id, required="read")
+        diagram, _, _ = self._check_diagram_access(user, diagram_id, required="export")
         uml = diagram_from_dict(diagram["content_json"])
         if fmt == "plantuml":
             content = to_plantuml(uml)

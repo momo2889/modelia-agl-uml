@@ -115,26 +115,34 @@ class TestAppServerAPI(unittest.TestCase):
         st, _ = self._req("GET", f"/api/v1/diagrams/{did}", token=adm_tok)
         self.assertEqual(st, 403)
 
-        # 5. Share READ-ONLY to Bob
+        # 5. Share READ-ONLY with NO export right to Bob
         st, sh = self._req("POST", f"/api/v1/diagrams/{did}/shares", {
-            "recipient_email": "bob@esp.sn", "permission": "read"
+            "recipient_email": "bob@esp.sn", "permission": "read", "can_export": False
         }, token=a_tok)
         self.assertEqual(st, 201)
+        self.assertFalse(sh["can_export"])
         st, bob_shared = self._req("GET", "/api/v1/diagrams/shared-with-me", token=b_tok)
         self.assertEqual(len(bob_shared["diagrams"]), 1)
         self.assertEqual(bob_shared["diagrams"][0]["permission"], "read")
+        self.assertFalse(bob_shared["diagrams"][0]["can_export"])
+        # Bob cannot edit NOR export when can_export=False
         st, _ = self._req("PUT", f"/api/v1/diagrams/{did}", {"content_json": gen["content_json"]}, token=b_tok)
         self.assertEqual(st, 403)
+        st, _ = self._req("GET", f"/api/v1/diagrams/{did}/export?format=plantuml", token=b_tok)
+        self.assertEqual(st, 403)
 
-        # 6. Upgrade Bob to WRITE -> Bob can save a new version
+        # 6. Upgrade Bob to WRITE + allow export -> Bob can edit AND export
         self._req("POST", f"/api/v1/diagrams/{did}/shares", {
-            "recipient_email": "bob@esp.sn", "permission": "write"
+            "recipient_email": "bob@esp.sn", "permission": "write", "can_export": True
         }, token=a_tok)
         st, saved = self._req("PUT", f"/api/v1/diagrams/{did}", {
             "content_json": gen["content_json"], "summary": "Ajustement Bob"
         }, token=b_tok)
         self.assertEqual(st, 200)
         self.assertEqual(saved["current_version"], 2)
+        st, exp = self._req("GET", f"/api/v1/diagrams/{did}/export?format=plantuml", token=b_tok)
+        self.assertEqual(st, 200)
+        self.assertIn("@startuml", exp["content"])
 
         # 7. Admin views users & AI stats (UC15, UC16)
         st, users = self._req("GET", "/api/v1/admin/users", token=adm_tok)

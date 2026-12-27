@@ -2,7 +2,10 @@
 
 Projet IPDL — ESP / UCAD — DIC 2 (Processus Unifié : 4 phases, 7 itérations, 14 semaines).
 
-> **Lancer l'application finale (Modelia) :**
+> **Démo en ligne (Render) :** https://modelia-agl-uml.onrender.com
+> **Dépôt GitHub :** https://github.com/momo2889/modelia-agl-uml
+>
+> **Lancer en local (Modelia) :**
 > ```bash
 > python3 app_server.py
 > # Ouvrir : http://127.0.0.1:8080

@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS shares (
     recipient_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     granted_by      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     permission      TEXT NOT NULL DEFAULT 'read' CHECK (permission IN ('read', 'write')),
+    can_export      INTEGER NOT NULL DEFAULT 1,
     created_at      TEXT NOT NULL,
     updated_at      TEXT NOT NULL,
     UNIQUE (diagram_id, recipient_id)
@@ -179,6 +180,10 @@ class Database:
     def _init_schema(self) -> None:
         with self._lock:
             self._conn.executescript(SCHEMA_SQL)
+            # Migration douce si une ancienne base SQLite existe sans la colonne can_export
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(shares)").fetchall()}
+            if "can_export" not in cols:
+                self._conn.execute("ALTER TABLE shares ADD COLUMN can_export INTEGER NOT NULL DEFAULT 1")
             self._conn.commit()
 
     def close(self) -> None:
@@ -393,9 +398,15 @@ class Database:
 
     # -------- Shares (UC9) --------
     def upsert_share(
-        self, diagram_id: str, recipient_id: str, granted_by: str, permission: str
+        self,
+        diagram_id: str,
+        recipient_id: str,
+        granted_by: str,
+        permission: str,
+        can_export: bool = True,
     ) -> dict[str, Any]:
         now = _now_iso()
+        exp_flag = 1 if can_export else 0
         with self.tx() as conn:
             existing = conn.execute(
                 "SELECT id FROM shares WHERE diagram_id = ? AND recipient_id = ?",
@@ -404,15 +415,15 @@ class Database:
             if existing:
                 share_id = existing["id"]
                 conn.execute(
-                    "UPDATE shares SET permission = ?, updated_at = ? WHERE id = ?",
-                    (permission, now, share_id),
+                    "UPDATE shares SET permission = ?, can_export = ?, updated_at = ? WHERE id = ?",
+                    (permission, exp_flag, now, share_id),
                 )
             else:
                 share_id = _new_id()
                 conn.execute(
-                    """INSERT INTO shares (id, diagram_id, recipient_id, granted_by, permission, created_at, updated_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                    (share_id, diagram_id, recipient_id, granted_by, permission, now, now),
+                    """INSERT INTO shares (id, diagram_id, recipient_id, granted_by, permission, can_export, created_at, updated_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (share_id, diagram_id, recipient_id, granted_by, permission, exp_flag, now, now),
                 )
         with self._lock:
             row = self._conn.execute(
@@ -420,26 +431,41 @@ class Database:
                    FROM shares s JOIN users u ON u.id = s.recipient_id WHERE s.id = ?""",
                 (share_id,),
             ).fetchone()
-        return dict(row) if row else {}
+        if not row:
+            return {}
+        item = dict(row)
+        item["can_export"] = bool(item.get("can_export", 1))
+        return item
 
-    def get_share_permission(self, diagram_id: str, user_id: str) -> str | None:
+    def get_share_record(self, diagram_id: str, user_id: str) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT permission FROM shares WHERE diagram_id = ? AND recipient_id = ?",
+                "SELECT permission, can_export FROM shares WHERE diagram_id = ? AND recipient_id = ?",
                 (diagram_id, user_id),
             ).fetchone()
-        return row["permission"] if row else None
+        if not row:
+            return None
+        return {"permission": row["permission"], "can_export": bool(row["can_export"])}
+
+    def get_share_permission(self, diagram_id: str, user_id: str) -> str | None:
+        rec = self.get_share_record(diagram_id, user_id)
+        return rec["permission"] if rec else None
 
     def list_shares_for_diagram(self, diagram_id: str) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
-                """SELECT s.id, s.diagram_id, s.recipient_id, s.permission, s.created_at,
+                """SELECT s.id, s.diagram_id, s.recipient_id, s.permission, s.can_export, s.created_at,
                           u.email AS recipient_email, u.first_name || ' ' || u.last_name AS recipient_name
                    FROM shares s JOIN users u ON u.id = s.recipient_id
                    WHERE s.diagram_id = ? ORDER BY s.created_at DESC""",
                 (diagram_id,),
             ).fetchall()
-        return [dict(r) for r in rows]
+        items = []
+        for r in rows:
+            d = dict(r)
+            d["can_export"] = bool(d.get("can_export", 1))
+            items.append(d)
+        return items
 
     def delete_share(self, diagram_id: str, share_id: str) -> bool:
         with self.tx() as conn:
@@ -450,7 +476,7 @@ class Database:
         with self._lock:
             rows = self._conn.execute(
                 """SELECT d.id, d.title, d.type, d.current_version, d.updated_at,
-                          s.permission, u.email AS owner_email, u.first_name || ' ' || u.last_name AS owner_name
+                          s.permission, s.can_export, u.email AS owner_email, u.first_name || ' ' || u.last_name AS owner_name
                    FROM shares s
                    JOIN diagrams d ON d.id = s.diagram_id
                    JOIN projects p ON p.id = d.project_id
@@ -459,7 +485,12 @@ class Database:
                    ORDER BY d.updated_at DESC""",
                 (user_id,),
             ).fetchall()
-        return [dict(r) for r in rows]
+        items = []
+        for r in rows:
+            d = dict(r)
+            d["can_export"] = bool(d.get("can_export", 1))
+            items.append(d)
+        return items
 
     # -------- AI requests, inconsistencies, generations, logs (UC1, UC2, UC16) --------
     def record_analysis(
