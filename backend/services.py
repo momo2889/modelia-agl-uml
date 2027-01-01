@@ -265,6 +265,15 @@ class BackendServices:
         puml = to_plantuml(diagram_from_dict(content_json))
         return {**updated, "permission": perm, "can_export": can_export, "validation": val.to_dict(), "plantuml": puml}
 
+    def rename_diagram(self, user: dict[str, Any], diagram_id: str, title: str) -> dict[str, Any]:
+        self._check_diagram_access(user, diagram_id, required="owner")
+        if not title or not title.strip():
+            raise ServiceError("Le titre du diagramme ne peut pas être vide.", status_code=422)
+        updated = self.db.rename_diagram(diagram_id, title.strip())
+        if not updated:
+            raise ServiceError("Diagramme introuvable.", status_code=404)
+        return updated
+
     def delete_diagram(self, user: dict[str, Any], diagram_id: str) -> None:
         self._check_diagram_access(user, diagram_id, required="owner")
         self.db.delete_diagram(diagram_id)

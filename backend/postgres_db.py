@@ -430,6 +430,16 @@ class PostgresDatabase:
             cur.execute("UPDATE projects SET updated_at = NOW() WHERE id = %s", (existing["project_id"],))
         return self.get_diagram(diagram_id)
 
+    def rename_diagram(self, diagram_id: str, title: str) -> dict[str, Any] | None:
+        with self.tx() as cur:
+            cur.execute(
+                "UPDATE diagrams SET title = %s, updated_at = NOW() WHERE id = %s",
+                (title.strip(), diagram_id),
+            )
+            if cur.rowcount == 0:
+                return None
+        return self.get_diagram(diagram_id)
+
     def delete_diagram(self, diagram_id: str) -> bool:
         with self.tx() as cur:
             cur.execute("DELETE FROM diagrams WHERE id = %s", (diagram_id,))

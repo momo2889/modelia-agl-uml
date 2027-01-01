@@ -106,8 +106,7 @@ function downloadText(filename, content, mime = "text/plain;charset=utf-8") {
   downloadBlob(filename, new Blob([content], { type: mime }));
 }
 
-function exportSvgAsPng(filename) {
-  // Exporte toujours sur fond blanc propre pour intégration Word / PDF
+function _serializeLightSvg() {
   const prevTheme = state.theme;
   if (prevTheme === "dark") {
     document.documentElement.setAttribute("data-theme", "light");
@@ -116,18 +115,21 @@ function exportSvgAsPng(filename) {
   const svg = $("studioSvg");
   const w = Number(svg.getAttribute("width")) || 1000;
   const h = Number(svg.getAttribute("height")) || 650;
-  // Remplace les var(...) CSS par des couleurs concrètes avant sérialisation
   const cloneSvg = svg.cloneNode(true);
+  cloneSvg.style.transform = "";
   let serialized = new XMLSerializer().serializeToString(cloneSvg);
   serialized = serialized
     .replaceAll("var(--canvas-bg)", "#FFFFFF")
     .replaceAll("var(--uml-stroke)", "#334155");
-
   if (prevTheme === "dark") {
     document.documentElement.setAttribute("data-theme", "dark");
     renderStudioDiagram();
   }
+  return { serialized, w, h };
+}
 
+function exportSvgAsPng(filename) {
+  const { serialized, w, h } = _serializeLightSvg();
   const url = URL.createObjectURL(new Blob([serialized], { type: "image/svg+xml;charset=utf-8" }));
   const img = new Image();
   img.onload = () => {
@@ -153,6 +155,35 @@ function exportSvgAsPng(filename) {
     toast("Export PNG impossible — utilisez SVG.", "err");
   };
   img.src = url;
+}
+
+function exportSvgAsPdf() {
+  const d = state.currentDiagram;
+  if (!d) return;
+  const { serialized } = _serializeLightSvg();
+  const win = window.open("", "_blank", "width=1100,height=780");
+  if (!win) return toast("Autorisez les pop-ups pour exporter en PDF.", "err");
+  const dateStr = new Date().toLocaleDateString("fr-FR");
+  const typeLabel = TYPE_LABELS[d.type] || d.type;
+  win.document.open();
+  win.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${esc(d.title)}</title>
+<style>
+  @page { size: landscape; margin: 12mm; }
+  body { font-family: Inter, Arial, sans-serif; color: #0f172a; margin: 0; background: #fff; }
+  header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid #cbd5e1; padding-bottom:8px; margin-bottom:14px; }
+  h1 { font-size: 16px; margin: 0; }
+  .meta { font-size: 11px; color: #64748b; }
+  .stage { display:flex; justify-content:center; align-items:flex-start; }
+  svg { max-width: 100%; height: auto; }
+  footer { margin-top: 14px; font-size: 10px; color: #94a3b8; text-align:right; }
+</style></head><body>
+<header><h1>${esc(d.title)}</h1><span class="meta">Diagramme : ${esc(typeLabel)} · Version v${d.current_version} · ${esc(dateStr)}</span></header>
+<div class="stage">${serialized}</div>
+<footer>Généré avec Modelia — AGL UML</footer>
+<script>window.onload = function(){ setTimeout(function(){ window.print(); }, 200); };<\/script>
+</body></html>`);
+  win.document.close();
+  toast("Aperçu PDF ouvert — choisissez « Enregistrer au format PDF ».", "ok");
 }
 
 async function api(path, method = "GET", body = null) {
@@ -338,15 +369,23 @@ function renderExplorer() {
           .map(
             (d) => `
           <div class="tree-diag-row ${state.currentDiagram?.id === d.id ? "active" : ""}" data-open="${esc(d.id)}">
-            <span>${esc(d.title)}</span>
+            <span class="tree-row-label" title="${esc(d.title)}">${esc(d.title)}</span>
             <span class="tab-ver">v${d.current_version}</span>
+            <span class="tree-row-actions">
+              <button class="tree-act-btn" data-ren-diag="${esc(d.id)}" data-cur-title="${esc(d.title)}" type="button" title="Renommer">✎</button>
+              <button class="tree-act-btn danger" data-del-diag="${esc(d.id)}" data-cur-title="${esc(d.title)}" type="button" title="Supprimer">×</button>
+            </span>
           </div>`
           )
           .join("");
         return `
           <div class="tree-proj-row ${isSel ? "active" : ""}" data-proj="${esc(p.id)}">
-            <span>▾ ${esc(p.name)}</span>
+            <span class="tree-row-label" title="${esc(p.name)}">▾ ${esc(p.name)}</span>
             <span class="tab-ver">${(state.projectDiagrams.get(p.id) || []).length}</span>
+            <span class="tree-row-actions">
+              <button class="tree-act-btn" data-ren-proj="${esc(p.id)}" data-cur-name="${esc(p.name)}" type="button" title="Renommer le projet">✎</button>
+              <button class="tree-act-btn danger" data-del-proj="${esc(p.id)}" data-cur-name="${esc(p.name)}" type="button" title="Supprimer le projet">×</button>
+            </span>
           </div>
           ${rows || `<div class="tree-empty" style="padding-left:20px">Vide</div>`}
         `;
@@ -360,6 +399,65 @@ function renderExplorer() {
     });
     projWrap.querySelectorAll("[data-open]").forEach((row) => {
       row.addEventListener("click", () => openDiagram(row.getAttribute("data-open")));
+    });
+    projWrap.querySelectorAll("[data-ren-proj]").forEach((btn) => {
+      btn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const pid = btn.getAttribute("data-ren-proj");
+        const next = prompt("Nouveau nom du projet :", btn.getAttribute("data-cur-name") || "");
+        if (!next || !next.trim()) return;
+        try {
+          await api(`/api/v1/projects/${pid}`, "PATCH", { name: next.trim() });
+          toast("Projet renommé.", "ok");
+          await loadExplorer();
+        } catch (err) { toast(err.message, "err"); }
+      });
+    });
+    projWrap.querySelectorAll("[data-del-proj]").forEach((btn) => {
+      btn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const pid = btn.getAttribute("data-del-proj");
+        const name = btn.getAttribute("data-cur-name") || "ce projet";
+        if (!confirm(`Supprimer le projet « ${name} » et tous ses diagrammes ?`)) return;
+        try {
+          await api(`/api/v1/projects/${pid}`, "DELETE");
+          if (state.currentDiagram?.project_id === pid) $("btnNewDiagram").click();
+          if (state.selectedProjectId === pid) state.selectedProjectId = null;
+          toast("Projet supprimé.", "ok");
+          await loadExplorer();
+        } catch (err) { toast(err.message, "err"); }
+      });
+    });
+    projWrap.querySelectorAll("[data-ren-diag]").forEach((btn) => {
+      btn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const did = btn.getAttribute("data-ren-diag");
+        const next = prompt("Nouveau titre du diagramme :", btn.getAttribute("data-cur-title") || "");
+        if (!next || !next.trim()) return;
+        try {
+          const updated = await api(`/api/v1/diagrams/${did}`, "PATCH", { title: next.trim() });
+          if (state.currentDiagram?.id === did) {
+            state.currentDiagram.title = updated.title;
+            $("studioDocTitle").textContent = updated.title;
+          }
+          toast("Diagramme renommé.", "ok");
+          await loadExplorer();
+        } catch (err) { toast(err.message, "err"); }
+      });
+    });
+    projWrap.querySelectorAll("[data-del-diag]").forEach((btn) => {
+      btn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const did = btn.getAttribute("data-del-diag");
+        const name = btn.getAttribute("data-cur-title") || "ce diagramme";
+        if (!confirm(`Supprimer définitivement « ${name} » ?`)) return;
+        try {
+          await api(`/api/v1/diagrams/${did}`, "DELETE");
+          if (state.currentDiagram?.id === did) $("btnNewDiagram").click();
+          toast("Diagramme supprimé.", "ok");
+          await loadExplorer();
+        } catch (err) { toast(err.message, "err"); }
+      });
     });
   }
 
@@ -494,6 +592,22 @@ $("exampleSelect").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
+$("btnImportFile").addEventListener("click", () => $("importFileInput").click());
+$("importFileInput").addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) return;
+  if (file.size > 200 * 1024) return toast("Fichier trop volumineux (max 200 Ko).", "err");
+  const reader = new FileReader();
+  reader.onload = () => {
+    $("studioInputText").value = String(reader.result || "").trim();
+    $("analysisBox").classList.add("hidden");
+    toast(`Fichier « ${file.name} » importé.`, "ok");
+  };
+  reader.onerror = () => toast("Impossible de lire ce fichier.", "err");
+  reader.readAsText(file, "utf-8");
+});
+
 $("btnCheckText").addEventListener("click", async () => {
   const text = $("studioInputText").value.trim();
   if (!text) return toast("Saisissez une description.", "err");
@@ -507,7 +621,7 @@ $("btnCheckText").addEventListener("click", async () => {
       ? items.map((i) => `<div class="an-item ${esc(i.severite)}"><div>${esc(i.description)}</div>${i.suggestion ? `<div class="an-sug">${esc(i.suggestion)}</div>` : ""}</div>`).join("")
       : `<div class="an-item">Aucune contradiction détectée.</div>`;
   } catch (err) { toast(err.message, "err"); }
-  finally { btn.disabled = false; btn.textContent = "Analyser la cohérence"; }
+  finally { btn.disabled = false; btn.textContent = "Analyser"; }
 });
 $("btnCloseAnalysis").addEventListener("click", () => $("analysisBox").classList.add("hidden"));
 
@@ -686,6 +800,7 @@ document.querySelectorAll("[data-export]").forEach((btn) => btn.addEventListener
   if (!state.currentDiagram) return toast("Ouvrez d’abord un diagramme.", "err");
   if (state.currentDiagram.permission !== "owner" && state.currentDiagram.can_export === false) return toast("Export interdit par le propriétaire.", "err");
   const fmt = btn.getAttribute("data-export");
+  if (fmt === "pdf") return exportSvgAsPdf();
   if (fmt === "png") return exportSvgAsPng(`${state.currentDiagram.title}.png`);
   if (fmt === "svg") {
     let xml = new XMLSerializer().serializeToString($("studioSvg"));

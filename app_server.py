@@ -447,6 +447,10 @@ def create_app_handler(services: BackendServices):
                     )
                     self._send_json(updated)
                     return
+                if m := _RE_DIAGRAM.match(path):
+                    updated = services.rename_diagram(user, m.group(1), str(body.get("title") or ""))
+                    self._send_json(updated)
+                    return
                 if m := _RE_ADMIN_USER.match(path):
                     if "is_active" not in body:
                         raise ServiceError("Champ is_active requis.", 422)

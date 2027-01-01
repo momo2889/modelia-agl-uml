@@ -118,6 +118,7 @@
         <div class="dropdown">
           <button id="btnExportMenu" class="btn btn-accent btn-sm" type="button">Exporter ▾</button>
           <div id="exportDropdown" class="dropdown-menu hidden">
+            <button data-export="pdf" type="button">Document PDF (impression)</button>
             <button data-export="png" type="button">Image PNG (fond blanc)</button>
             <button data-export="svg" type="button">Image SVG vectorielle</button>
             <button data-export="plantuml" type="button">Source PlantUML (.puml)</button>
@@ -193,7 +194,11 @@
               <textarea id="studioInputText" rows="8" placeholder="Décrivez votre système en français…"></textarea>
             </label>
 
-            <button id="btnCheckText" class="btn btn-ghost btn-sm btn-block" type="button">Analyser la cohérence</button>
+            <div class="grid-2">
+              <button id="btnImportFile" class="btn btn-ghost btn-sm" type="button" title="Importer un fichier texte (.txt, .md, .puml)">Importer fichier</button>
+              <button id="btnCheckText" class="btn btn-ghost btn-sm" type="button">Analyser</button>
+            </div>
+            <input id="importFileInput" type="file" accept=".txt,.md,.puml,.text,.csv" hidden />
 
             <div id="analysisBox" class="analysis-box hidden">
               <div class="analysis-head">

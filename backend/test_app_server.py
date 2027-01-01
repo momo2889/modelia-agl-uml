@@ -144,6 +144,15 @@ class TestAppServerAPI(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertIn("@startuml", exp["content"])
 
+        # 6b. Owner can rename diagram (PATCH), non-owner & admin get 403
+        st, _ = self._req("PATCH", f"/api/v1/diagrams/{did}", {"title": "Piratage"}, token=b_tok)
+        self.assertEqual(st, 403)
+        st, _ = self._req("PATCH", f"/api/v1/diagrams/{did}", {"title": "Admin"}, token=adm_tok)
+        self.assertEqual(st, 403)
+        st, renamed = self._req("PATCH", f"/api/v1/diagrams/{did}", {"title": "Cas d'utilisation validé"}, token=a_tok)
+        self.assertEqual(st, 200)
+        self.assertEqual(renamed["title"], "Cas d'utilisation validé")
+
         # 7. Admin views users & AI stats (UC15, UC16)
         st, users = self._req("GET", "/api/v1/admin/users", token=adm_tok)
         self.assertEqual(st, 200)

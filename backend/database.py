@@ -410,6 +410,17 @@ class Database:
             conn.execute("UPDATE projects SET updated_at = ? WHERE id = ?", (now, cur["project_id"]))
         return self.get_diagram(diagram_id)
 
+    def rename_diagram(self, diagram_id: str, title: str) -> dict[str, Any] | None:
+        now = _now_iso()
+        with self.tx() as conn:
+            cur = conn.execute(
+                "UPDATE diagrams SET title = ?, updated_at = ? WHERE id = ?",
+                (title.strip(), now, diagram_id),
+            )
+            if cur.rowcount == 0:
+                return None
+        return self.get_diagram(diagram_id)
+
     def delete_diagram(self, diagram_id: str) -> bool:
         with self.tx() as conn:
             cur = conn.execute("DELETE FROM diagrams WHERE id = ?", (diagram_id,))
